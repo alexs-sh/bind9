@@ -25,6 +25,7 @@ dns_tests = [
     'keytable',
     'master',
     'name',
+    'name_sorted',
     'nametree',
     'nsec3',
     'nsec3param',
