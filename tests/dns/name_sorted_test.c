@@ -147,59 +147,64 @@ static const dns_name_t non_rfc1918_names[] = {
 };
 
 ISC_RUN_TEST_IMPL(rfc1918names_recognition) {
-	dns_name_t which;
-
 	UNUSED(state);
-
-	dns_name_init(&which);
 
 	/*
 	 * Test 1: All names in rfc1918names array should return true
 	 */
 	for (size_t i = 0; i < ARRAY_SIZE(rfc1918names); i++) {
-		bool is_rfc1918 = dns_name_isrfc1918(&rfc1918names[i], &which);
-		if (!is_rfc1918) {
+		bool is_rfc1918 = dns_name_isrfc1918(&rfc1918names[i]);
+		dns_name_t which = dns_name_whichrfc1918(&rfc1918names[i]);
+
+		if (!is_rfc1918 || dns_name_isempty(&which)) {
 			char buf[DNS_NAME_FORMATSIZE];
 			dns_name_format(&rfc1918names[i], buf, sizeof(buf));
 			fail_msg("rfc1918names[%zu] (%s) should be RFC1918 but "
-				 "dns_name_isrfc1918() returned false",
+				 "returned false or empty name",
 				 i, buf);
 		}
 		assert_true(is_rfc1918);
+		assert_false(dns_name_isempty(&which));
 	}
 
 	/*
 	 * Test 2: Subdomains of RFC1918 names should return true
 	 */
 	for (size_t i = 0; i < ARRAY_SIZE(rfc1918_subdomains); i++) {
-		bool is_rfc1918 = dns_name_isrfc1918(&rfc1918_subdomains[i],
-						     &which);
-		if (!is_rfc1918) {
+		bool is_rfc1918 = dns_name_isrfc1918(&rfc1918_subdomains[i]);
+		dns_name_t which = dns_name_whichrfc1918(
+			&rfc1918_subdomains[i]);
+
+		if (!is_rfc1918 || dns_name_isempty(&which)) {
 			char buf[DNS_NAME_FORMATSIZE];
 			dns_name_format(&rfc1918_subdomains[i], buf,
 					sizeof(buf));
 			fail_msg("Subdomain [%zu] (%s) should be RFC1918 but "
-				 "dns_name_isrfc1918() returned false",
+				 "returned false or empty name",
 				 i, buf);
 		}
 		assert_true(is_rfc1918);
+		assert_false(dns_name_isempty(&which));
 	}
 
 	/*
 	 * Test 3: Non-RFC1918 names should return false
 	 */
 	for (size_t i = 0; i < ARRAY_SIZE(non_rfc1918_names); i++) {
-		bool is_rfc1918 = dns_name_isrfc1918(&non_rfc1918_names[i],
-						     &which);
-		if (is_rfc1918) {
+		bool is_rfc1918 = dns_name_isrfc1918(&non_rfc1918_names[i]);
+		dns_name_t which = dns_name_whichrfc1918(
+			&non_rfc1918_names[i]);
+
+		if (is_rfc1918 || !dns_name_isempty(&which)) {
 			char buf[DNS_NAME_FORMATSIZE];
 			dns_name_format(&non_rfc1918_names[i], buf,
 					sizeof(buf));
 			fail_msg("Non-RFC1918 name [%zu] (%s) should return "
-				 "false but dns_name_isrfc1918() returned true",
+				 "false and empty name but didn't",
 				 i, buf);
 		}
 		assert_false(is_rfc1918);
+		assert_true(dns_name_isempty(&which));
 	}
 }
 

@@ -343,6 +343,19 @@ dns_name_hasbuffer(const dns_name_t *name);
  ***/
 
 bool
+dns_name_isempty(const dns_name_t *name);
+/*%<
+ * Is 'name' valid but empty (zero length)?
+ *
+ * Requires:
+ * \li	'name' is a valid name
+ *
+ * Returns:
+ * \li	true if 'name' has zero length
+ * \li	false otherwise
+ */
+
+bool
 dns_name_isabsolute(const dns_name_t *name);
 /*%<
  * Does 'name' end in the root label?
@@ -1316,10 +1329,24 @@ dns_name_isdnssd(const dns_name_t *owner);
  * Determine if the 'owner' is a DNS-SD prefix.
  */
 
-bool
-dns_name_isrfc1918(const dns_name_t *owner);
+dns_name_t
+dns_name_whichrfc1918(const dns_name_t *name);
 /*%<
- * Determine if the 'name' is in the RFC 1918 reverse namespace.
+ * Returns which RFC1918 zone 'name' is a subdomain of.
+ *
+ * Returns:
+ * \li	A copy of the matching RFC1918 zone
+ * \li	An empty name (length == 0) if 'name' is not in an RFC1918 reverse zone
+ */
+
+bool
+dns_name_isrfc1918(const dns_name_t *name);
+/*%<
+ * Is 'name' in an RFC1918 reverse zone?
+ *
+ * Returns:
+ * \li	true if 'name' is a subdomain of any RFC1918 reverse zone
+ * \li	false otherwise
  */
 
 bool

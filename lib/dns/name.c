@@ -131,6 +131,17 @@ dns_name_hasbuffer(const dns_name_t *name) {
 }
 
 bool
+dns_name_isempty(const dns_name_t *name) {
+	/*
+	 * Is 'name' valid but empty (zero length)?
+	 */
+
+	REQUIRE(DNS_NAME_VALID(name));
+
+	return (name->length == 0);
+}
+
+bool
 dns_name_isabsolute(const dns_name_t *name) {
 	/*
 	 * Does 'name' end in the root label?
@@ -1890,23 +1901,42 @@ dns_name_t const rfc1918names[] = {
 	DNS_NAME_INITABSOLUTE(inaddr31172), DNS_NAME_INITABSOLUTE(inaddr168192)
 };
 
-bool
-dns_name_isrfc1918(const dns_name_t *name) {
-	size_t i;
-
+dns_name_t
+dns_name_whichrfc1918(const dns_name_t *name) {
 	/*
-	 * Even better, this could be a trie or a perfect hashmap
+	 * Returns which RFC1918 zone 'name' is a subdomain of.
+	 * Returns an empty name if no match.
 	 */
+	dns_name_t result = DNS_NAME_INITEMPTY;
+
 	if (!dns_name_issubdomain(name, &rfc1918prefix)) {
-		return false;
+		return result;
 	}
 
-	for (i = 0; i < (sizeof(rfc1918names) / sizeof(*rfc1918names)); i++) {
+	for (size_t i = 0; i < (sizeof(rfc1918names) / sizeof(*rfc1918names));
+	     i++)
+	{
 		if (dns_name_issubdomain(name, &rfc1918names[i])) {
-			return true;
+			/*
+			 * Clone the matching zone name. Since dns_name_t is
+			 * small (64 bytes), returning by value is efficient.
+			 */
+			result = rfc1918names[i];
+			return result;
 		}
 	}
-	return false;
+	return result;
+}
+
+bool
+dns_name_isrfc1918(const dns_name_t *name) {
+	/*
+	 * Is 'name' in an RFC1918 reverse zone?
+	 *
+	 * Quick prefix check filters out most names during startup.
+	 */
+	dns_name_t which = dns_name_whichrfc1918(name);
+	return !dns_name_isempty(&which);
 }
 
 static unsigned char ip6fc[] = "\001c\001f\003ip6\004ARPA";
