@@ -1,3 +1,36 @@
+#include <isc/result.h>
+
+#include <dns/name.h>
+#include <dns/compress.h>
+#include <dns/rdata.h>
+
+static unsigned int
+name_length(const dns_name_t *name) {
+	return name->length;
+}
+
+static isc_result_t
+mem_tobuffer(isc_buffer_t *target, void *base, unsigned int length) {
+	isc_region_t tr;
+
+	if (length == 0U) {
+		return ISC_R_SUCCESS;
+	}
+
+	isc_buffer_availableregion(target, &tr);
+	if (length > tr.length) {
+		return ISC_R_NOSPACE;
+	}
+	if (tr.base != base) {
+		memmove(tr.base, base, length);
+	}
+	isc_buffer_add(target, length);
+	return ISC_R_SUCCESS;
+}
+
+
+#define CALL_TOWIRE rdata, cctx, target
+
 #define ARGS_TOWIRE \
 	dns_rdata_t *rdata, dns_compress_t *cctx, isc_buffer_t *target
 

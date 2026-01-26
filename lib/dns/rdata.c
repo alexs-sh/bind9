@@ -90,8 +90,6 @@
 
 #define CALL_FROMWIRE rdclass, type, source, dctx, target
 
-#define CALL_TOWIRE rdata, cctx, target
-
 #define ARGS_COMPARE const dns_rdata_t *rdata1, const dns_rdata_t *rdata2
 
 #define CALL_COMPARE rdata1, rdata2
