@@ -1,4 +1,37 @@
-isc_result_t 
+#define ARGS_TOWIRE \
+	dns_rdata_t *rdata, dns_compress_t *cctx, isc_buffer_t *target
+
+static isc_result_t
+generic_towire_in_svcb(ARGS_TOWIRE) {
+	dns_name_t name;
+	isc_region_t region;
+
+	REQUIRE(rdata->length != 0);
+
+	dns_compress_setpermitted(cctx, false);
+
+	/*
+	 * SvcPriority.
+	 */
+	dns_rdata_toregion(rdata, &region);
+	RETERR(mem_tobuffer(target, region.base, 2));
+	isc_region_consume(&region, 2);
+
+	/*
+	 * TargetName.
+	 */
+	dns_name_init(&name);
+	dns_name_fromregion(&name, &region);
+	RETERR(dns_name_towire(&name, cctx, target));
+	isc_region_consume(&region, name_length(&name));
+
+	/*
+	 * SvcParams.
+	 */
+	return mem_tobuffer(target, region.base, region.length);
+}
+
+static isc_result_t
 towire_any_tsig(ARGS_TOWIRE) {
 	isc_region_t sr;
 	dns_name_t name;
@@ -17,7 +50,7 @@ towire_any_tsig(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_ch_a(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t sregion;
@@ -48,7 +81,7 @@ towire_ch_a(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_afsdb(ARGS_TOWIRE) {
 	isc_region_t tr;
 	isc_region_t sr;
@@ -74,7 +107,7 @@ towire_afsdb(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_amtrelay(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -88,7 +121,7 @@ towire_amtrelay(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_avc(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_avc);
 
@@ -98,7 +131,7 @@ towire_avc(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_brid(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_brid);
 	REQUIRE(rdata->length > 0);
@@ -109,7 +142,7 @@ towire_brid(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_caa(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -124,7 +157,7 @@ towire_caa(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_cdnskey(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -138,7 +171,7 @@ towire_cdnskey(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_cds(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -152,7 +185,7 @@ towire_cds(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_cert(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -166,7 +199,7 @@ towire_cert(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_cname(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -184,7 +217,7 @@ towire_cname(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_csync(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_csync);
 	REQUIRE(rdata->length >= 6);
@@ -195,7 +228,7 @@ towire_csync(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_dlv(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -209,7 +242,7 @@ towire_dlv(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_dname(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -226,7 +259,7 @@ towire_dname(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_dnskey(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -241,7 +274,7 @@ towire_dnskey(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_doa(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -256,7 +289,7 @@ towire_doa(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_ds(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -270,7 +303,7 @@ towire_ds(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_dsync(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -291,7 +324,7 @@ towire_dsync(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_eui48(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_eui48);
 	REQUIRE(rdata->length == 6);
@@ -302,7 +335,7 @@ towire_eui48(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_eui64(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_eui64);
 	REQUIRE(rdata->length == 8);
@@ -313,7 +346,7 @@ towire_eui64(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_gpos(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_gpos);
 	REQUIRE(rdata->length != 0);
@@ -324,7 +357,7 @@ towire_gpos(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_hhit(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_hhit);
 	REQUIRE(rdata->length > 0);
@@ -335,7 +368,7 @@ towire_hhit(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_hinfo(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
@@ -346,7 +379,7 @@ towire_hinfo(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_hip(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -360,7 +393,7 @@ towire_hip(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_ipseckey(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -374,7 +407,7 @@ towire_ipseckey(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_isdn(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
@@ -385,7 +418,7 @@ towire_isdn(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_key(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -400,7 +433,7 @@ towire_key(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_keydata(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -413,7 +446,7 @@ towire_keydata(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_l32(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_l32);
 	REQUIRE(rdata->length == 6);
@@ -424,7 +457,7 @@ towire_l32(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_l64(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_l64);
 	REQUIRE(rdata->length == 10);
@@ -435,7 +468,7 @@ towire_l64(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_loc(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
@@ -446,7 +479,7 @@ towire_loc(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_lp(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_lp);
 	REQUIRE(rdata->length != 0);
@@ -457,7 +490,7 @@ towire_lp(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_mb(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -475,7 +508,7 @@ towire_mb(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_md(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -493,7 +526,7 @@ towire_md(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_mf(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -511,7 +544,7 @@ towire_mf(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_mg(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -529,7 +562,7 @@ towire_mg(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_minfo(ARGS_TOWIRE) {
 	isc_region_t region;
 	dns_name_t rmail;
@@ -557,7 +590,7 @@ towire_minfo(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_mr(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -575,7 +608,7 @@ towire_mr(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_mx(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -596,7 +629,7 @@ towire_mx(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_naptr(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t sr;
@@ -639,7 +672,7 @@ towire_naptr(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_nid(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_nid);
 	REQUIRE(rdata->length == 10);
@@ -650,7 +683,7 @@ towire_nid(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_ninfo(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_ninfo);
 
@@ -660,7 +693,7 @@ towire_ninfo(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_ns(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -678,7 +711,7 @@ towire_ns(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_nsec3(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -692,7 +725,7 @@ towire_nsec3(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_nsec3param(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -706,7 +739,7 @@ towire_nsec3param(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_nsec(ARGS_TOWIRE) {
 	isc_region_t sr;
 	dns_name_t name;
@@ -725,7 +758,7 @@ towire_nsec(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_null(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_null);
 
@@ -735,7 +768,7 @@ towire_null(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_nxt(ARGS_TOWIRE) {
 	isc_region_t sr;
 	dns_name_t name;
@@ -754,7 +787,7 @@ towire_nxt(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_openpgpkey(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -768,7 +801,7 @@ towire_openpgpkey(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_opt(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_opt);
 
@@ -778,7 +811,7 @@ towire_opt(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_ptr(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -796,7 +829,7 @@ towire_ptr(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_resinfo(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_resinfo);
 
@@ -806,7 +839,7 @@ towire_resinfo(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_rkey(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -821,7 +854,7 @@ towire_rkey(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_rp(ARGS_TOWIRE) {
 	isc_region_t region;
 	dns_name_t rmail;
@@ -848,7 +881,7 @@ towire_rp(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_rrsig(ARGS_TOWIRE) {
 	isc_region_t sr;
 	dns_name_t name;
@@ -885,7 +918,7 @@ towire_rrsig(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_rt(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -911,7 +944,7 @@ towire_rt(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_sig(ARGS_TOWIRE) {
 	isc_region_t sr;
 	dns_name_t name;
@@ -948,7 +981,7 @@ towire_sig(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_sink(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_sink);
 	REQUIRE(rdata->length >= 3);
@@ -959,7 +992,7 @@ towire_sink(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_smimea(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -973,7 +1006,7 @@ towire_smimea(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_soa(ARGS_TOWIRE) {
 	isc_region_t sregion;
 	isc_region_t tregion;
@@ -1009,7 +1042,7 @@ towire_soa(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_spf(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_spf);
 
@@ -1019,7 +1052,7 @@ towire_spf(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_sshfp(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -1033,7 +1066,7 @@ towire_sshfp(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_ta(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -1047,7 +1080,7 @@ towire_ta(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_talink(ARGS_TOWIRE) {
 	isc_region_t sregion;
 	dns_name_t prev;
@@ -1073,7 +1106,7 @@ towire_talink(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_tkey(ARGS_TOWIRE) {
 	isc_region_t sr;
 	dns_name_t name;
@@ -1095,7 +1128,7 @@ towire_tkey(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_tlsa(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -1109,7 +1142,7 @@ towire_tlsa(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_txt(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_txt);
 
@@ -1119,7 +1152,7 @@ towire_txt(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_uri(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -1133,7 +1166,7 @@ towire_uri(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_wallet(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_wallet);
 
@@ -1143,7 +1176,7 @@ towire_wallet(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_x25(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
@@ -1154,7 +1187,7 @@ towire_x25(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_zonemd(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -1168,7 +1201,7 @@ towire_zonemd(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_hs_a(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -1188,7 +1221,7 @@ towire_hs_a(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_a6(ARGS_TOWIRE) {
 	isc_region_t sr;
 	dns_name_t name;
@@ -1218,7 +1251,7 @@ towire_in_a6(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_a(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -1238,7 +1271,7 @@ towire_in_a(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_aaaa(ARGS_TOWIRE) {
 	isc_region_t region;
 
@@ -1258,7 +1291,7 @@ towire_in_aaaa(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_apl(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
@@ -1269,7 +1302,7 @@ towire_in_apl(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_atma(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_atma);
 	REQUIRE(rdata->rdclass == dns_rdataclass_in);
@@ -1281,7 +1314,7 @@ towire_in_atma(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_dhcid(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -1296,7 +1329,7 @@ towire_in_dhcid(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_eid(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_eid);
 	REQUIRE(rdata->rdclass == dns_rdataclass_in);
@@ -1308,7 +1341,7 @@ towire_in_eid(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_https(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_https);
 	REQUIRE(rdata->length != 0);
@@ -1317,7 +1350,7 @@ towire_in_https(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_kx(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -1338,7 +1371,7 @@ towire_in_kx(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_nimloc(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_nimloc);
 	REQUIRE(rdata->rdclass == dns_rdataclass_in);
@@ -1350,7 +1383,7 @@ towire_in_nimloc(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_nsap_ptr(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -1368,7 +1401,7 @@ towire_in_nsap_ptr(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_nsap(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_nsap);
 	REQUIRE(rdata->rdclass == dns_rdataclass_in);
@@ -1380,7 +1413,7 @@ towire_in_nsap(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_px(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t region;
@@ -1414,7 +1447,7 @@ towire_in_px(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_srv(ARGS_TOWIRE) {
 	dns_name_t name;
 	isc_region_t sr;
@@ -1439,7 +1472,7 @@ towire_in_srv(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_svcb(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_svcb);
 	REQUIRE(rdata->length != 0);
@@ -1448,7 +1481,7 @@ towire_in_svcb(ARGS_TOWIRE) {
 }
 
 
-isc_result_t 
+static isc_result_t
 towire_in_wks(ARGS_TOWIRE) {
 	isc_region_t sr;
 
@@ -1661,4 +1694,3 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 	}
 	return result;
 }
-

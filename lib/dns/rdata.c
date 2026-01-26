@@ -90,9 +90,6 @@
 
 #define CALL_FROMWIRE rdclass, type, source, dctx, target
 
-#define ARGS_TOWIRE \
-	dns_rdata_t *rdata, dns_compress_t *cctx, isc_buffer_t *target
-
 #define CALL_TOWIRE rdata, cctx, target
 
 #define ARGS_COMPARE const dns_rdata_t *rdata1, const dns_rdata_t *rdata2
@@ -307,7 +304,6 @@ static void generic_freestruct_tlsa(ARGS_FREESTRUCT);
 static isc_result_t generic_fromtext_in_svcb(ARGS_FROMTEXT);
 static isc_result_t generic_totext_in_svcb(ARGS_TOTEXT);
 static isc_result_t generic_fromwire_in_svcb(ARGS_FROMWIRE);
-static isc_result_t generic_towire_in_svcb(ARGS_TOWIRE);
 static isc_result_t generic_fromstruct_in_svcb(ARGS_FROMSTRUCT);
 static isc_result_t generic_tostruct_in_svcb(ARGS_TOSTRUCT);
 static void generic_freestruct_in_svcb(ARGS_FREESTRUCT);

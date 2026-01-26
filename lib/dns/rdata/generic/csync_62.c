@@ -110,15 +110,7 @@ fromwire_csync(ARGS_FROMWIRE) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
-towire_csync(ARGS_TOWIRE) {
-	REQUIRE(rdata->type == dns_rdatatype_csync);
-	REQUIRE(rdata->length >= 6);
 
-	UNUSED(cctx);
-
-	return mem_tobuffer(target, rdata->data, rdata->length);
-}
 
 static int
 compare_csync(ARGS_COMPARE) {
