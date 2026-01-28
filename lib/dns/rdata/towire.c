@@ -1530,37 +1530,37 @@ towire_in_wks(ARGS_TOWIRE) {
 
 #define TOWIRESWITCH \
 	switch (rdata->type) { \
-	case 1: switch (rdata->rdclass) { \
+	case dns_rdatatype_a: switch (rdata->rdclass) { \
 		case 1: result = towire_in_a(rdata, cctx, target); break; \
 		case 3: result = towire_ch_a(rdata, cctx, target); break; \
 		case 4: result = towire_hs_a(rdata, cctx, target); break; \
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 2: result = towire_ns(rdata, cctx, target); break; \
-	case 3: result = towire_md(rdata, cctx, target); break; \
-	case 4: result = towire_mf(rdata, cctx, target); break; \
-	case 5: result = towire_cname(rdata, cctx, target); break; \
-	case 6: result = towire_soa(rdata, cctx, target); break; \
-	case 7: result = towire_mb(rdata, cctx, target); break; \
-	case 8: result = towire_mg(rdata, cctx, target); break; \
-	case 9: result = towire_mr(rdata, cctx, target); break; \
-	case 10: result = towire_null(rdata, cctx, target); break; \
+	case dns_rdatatype_ns: result = towire_ns(rdata, cctx, target); break; \
+	case dns_rdatatype_md: result = towire_md(rdata, cctx, target); break; \
+	case dns_rdatatype_mf: result = towire_mf(rdata, cctx, target); break; \
+	case dns_rdatatype_cname: result = towire_cname(rdata, cctx, target); break; \
+	case dns_rdatatype_soa: result = towire_soa(rdata, cctx, target); break; \
+	case dns_rdatatype_mb: result = towire_mb(rdata, cctx, target); break; \
+	case dns_rdatatype_mg: result = towire_mg(rdata, cctx, target); break; \
+	case dns_rdatatype_mr: result = towire_mr(rdata, cctx, target); break; \
+	case dns_rdatatype_null: result = towire_null(rdata, cctx, target); break; \
 	case 11: switch (rdata->rdclass) { \
 		case 1: result = towire_in_wks(rdata, cctx, target); break; \
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 12: result = towire_ptr(rdata, cctx, target); break; \
-	case 13: result = towire_hinfo(rdata, cctx, target); break; \
-	case 14: result = towire_minfo(rdata, cctx, target); break; \
-	case 15: result = towire_mx(rdata, cctx, target); break; \
-	case 16: result = towire_txt(rdata, cctx, target); break; \
-	case 17: result = towire_rp(rdata, cctx, target); break; \
-	case 18: result = towire_afsdb(rdata, cctx, target); break; \
-	case 19: result = towire_x25(rdata, cctx, target); break; \
-	case 20: result = towire_isdn(rdata, cctx, target); break; \
-	case 21: result = towire_rt(rdata, cctx, target); break; \
+	case dns_rdatatype_ptr: result = towire_ptr(rdata, cctx, target); break; \
+	case dns_rdatatype_hinfo: result = towire_hinfo(rdata, cctx, target); break; \
+	case dns_rdatatype_minfo: result = towire_minfo(rdata, cctx, target); break; \
+	case dns_rdatatype_mx: result = towire_mx(rdata, cctx, target); break; \
+	case dns_rdatatype_txt: result = towire_txt(rdata, cctx, target); break; \
+	case dns_rdatatype_rp: result = towire_rp(rdata, cctx, target); break; \
+	case dns_rdatatype_afsdb: result = towire_afsdb(rdata, cctx, target); break; \
+	case dns_rdatatype_x25: result = towire_x25(rdata, cctx, target); break; \
+	case dns_rdatatype_isdn: result = towire_isdn(rdata, cctx, target); break; \
+	case dns_rdatatype_rt: result = towire_rt(rdata, cctx, target); break; \
 	case 22: switch (rdata->rdclass) { \
 		case 1: result = towire_in_nsap(rdata, cctx, target); break; \
 		default: use_default = true; break; \
@@ -1571,8 +1571,8 @@ towire_in_wks(ARGS_TOWIRE) {
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 24: result = towire_sig(rdata, cctx, target); break; \
-	case 25: result = towire_key(rdata, cctx, target); break; \
+	case dns_rdatatype_sig: result = towire_sig(rdata, cctx, target); break; \
+	case dns_rdatatype_key: result = towire_key(rdata, cctx, target); break; \
 	case 26: switch (rdata->rdclass) { \
 		case 1: result = towire_in_px(rdata, cctx, target); break; \
 		default: use_default = true; break; \
@@ -1584,8 +1584,8 @@ towire_in_wks(ARGS_TOWIRE) {
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 29: result = towire_loc(rdata, cctx, target); break; \
-	case 30: result = towire_nxt(rdata, cctx, target); break; \
+	case dns_rdatatype_loc: result = towire_loc(rdata, cctx, target); break; \
+	case dns_rdatatype_nxt: result = towire_nxt(rdata, cctx, target); break; \
 	case 31: switch (rdata->rdclass) { \
 		case 1: result = towire_in_eid(rdata, cctx, target); break; \
 		default: use_default = true; break; \
@@ -1618,38 +1618,38 @@ towire_in_wks(ARGS_TOWIRE) {
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 39: result = towire_dname(rdata, cctx, target); break; \
-	case 40: result = towire_sink(rdata, cctx, target); break; \
-	case 41: result = towire_opt(rdata, cctx, target); break; \
+	case dns_rdatatype_dname: result = towire_dname(rdata, cctx, target); break; \
+	case dns_rdatatype_sink: result = towire_sink(rdata, cctx, target); break; \
+	case dns_rdatatype_opt: result = towire_opt(rdata, cctx, target); break; \
 	case 42: switch (rdata->rdclass) { \
 		case 1: result = towire_in_apl(rdata, cctx, target); break; \
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 43: result = towire_ds(rdata, cctx, target); break; \
-	case 44: result = towire_sshfp(rdata, cctx, target); break; \
-	case 45: result = towire_ipseckey(rdata, cctx, target); break; \
-	case 46: result = towire_rrsig(rdata, cctx, target); break; \
-	case 47: result = towire_nsec(rdata, cctx, target); break; \
-	case 48: result = towire_dnskey(rdata, cctx, target); break; \
+	case dns_rdatatype_ds: result = towire_ds(rdata, cctx, target); break; \
+	case dns_rdatatype_sshfp: result = towire_sshfp(rdata, cctx, target); break; \
+	case dns_rdatatype_ipseckey: result = towire_ipseckey(rdata, cctx, target); break; \
+	case dns_rdatatype_rrsig: result = towire_rrsig(rdata, cctx, target); break; \
+	case dns_rdatatype_nsec: result = towire_nsec(rdata, cctx, target); break; \
+	case dns_rdatatype_dnskey: result = towire_dnskey(rdata, cctx, target); break; \
 	case 49: switch (rdata->rdclass) { \
 		case 1: result = towire_in_dhcid(rdata, cctx, target); break; \
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 50: result = towire_nsec3(rdata, cctx, target); break; \
-	case 51: result = towire_nsec3param(rdata, cctx, target); break; \
-	case 52: result = towire_tlsa(rdata, cctx, target); break; \
-	case 53: result = towire_smimea(rdata, cctx, target); break; \
-	case 55: result = towire_hip(rdata, cctx, target); break; \
-	case 56: result = towire_ninfo(rdata, cctx, target); break; \
-	case 57: result = towire_rkey(rdata, cctx, target); break; \
-	case 58: result = towire_talink(rdata, cctx, target); break; \
-	case 59: result = towire_cds(rdata, cctx, target); break; \
-	case 60: result = towire_cdnskey(rdata, cctx, target); break; \
-	case 61: result = towire_openpgpkey(rdata, cctx, target); break; \
-	case 62: result = towire_csync(rdata, cctx, target); break; \
-	case 63: result = towire_zonemd(rdata, cctx, target); break; \
+	case dns_rdatatype_nsec3: result = towire_nsec3(rdata, cctx, target); break; \
+	case dns_rdatatype_nsec3param: result = towire_nsec3param(rdata, cctx, target); break; \
+	case dns_rdatatype_tlsa: result = towire_tlsa(rdata, cctx, target); break; \
+	case dns_rdatatype_smimea: result = towire_smimea(rdata, cctx, target); break; \
+	case dns_rdatatype_hip: result = towire_hip(rdata, cctx, target); break; \
+	case dns_rdatatype_ninfo: result = towire_ninfo(rdata, cctx, target); break; \
+	case dns_rdatatype_rkey: result = towire_rkey(rdata, cctx, target); break; \
+	case dns_rdatatype_talink: result = towire_talink(rdata, cctx, target); break; \
+	case dns_rdatatype_cds: result = towire_cds(rdata, cctx, target); break; \
+	case dns_rdatatype_cdnskey: result = towire_cdnskey(rdata, cctx, target); break; \
+	case dns_rdatatype_openpgpkey: result = towire_openpgpkey(rdata, cctx, target); break; \
+	case dns_rdatatype_csync: result = towire_csync(rdata, cctx, target); break; \
+	case dns_rdatatype_zonemd: result = towire_zonemd(rdata, cctx, target); break; \
 	case 64: switch (rdata->rdclass) { \
 		case 1: result = towire_in_svcb(rdata, cctx, target); break; \
 		default: use_default = true; break; \
@@ -1660,32 +1660,32 @@ towire_in_wks(ARGS_TOWIRE) {
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 66: result = towire_dsync(rdata, cctx, target); break; \
-	case 67: result = towire_hhit(rdata, cctx, target); break; \
-	case 68: result = towire_brid(rdata, cctx, target); break; \
-	case 99: result = towire_spf(rdata, cctx, target); break; \
-	case 104: result = towire_nid(rdata, cctx, target); break; \
-	case 105: result = towire_l32(rdata, cctx, target); break; \
-	case 106: result = towire_l64(rdata, cctx, target); break; \
-	case 107: result = towire_lp(rdata, cctx, target); break; \
-	case 108: result = towire_eui48(rdata, cctx, target); break; \
-	case 109: result = towire_eui64(rdata, cctx, target); break; \
-	case 249: result = towire_tkey(rdata, cctx, target); break; \
+	case dns_rdatatype_dsync: result = towire_dsync(rdata, cctx, target); break; \
+	case dns_rdatatype_hhit: result = towire_hhit(rdata, cctx, target); break; \
+	case dns_rdatatype_brid: result = towire_brid(rdata, cctx, target); break; \
+	case dns_rdatatype_spf: result = towire_spf(rdata, cctx, target); break; \
+	case dns_rdatatype_nid: result = towire_nid(rdata, cctx, target); break; \
+	case dns_rdatatype_l32: result = towire_l32(rdata, cctx, target); break; \
+	case dns_rdatatype_l64: result = towire_l64(rdata, cctx, target); break; \
+	case dns_rdatatype_lp: result = towire_lp(rdata, cctx, target); break; \
+	case dns_rdatatype_eui48: result = towire_eui48(rdata, cctx, target); break; \
+	case dns_rdatatype_eui64: result = towire_eui64(rdata, cctx, target); break; \
+	case dns_rdatatype_tkey: result = towire_tkey(rdata, cctx, target); break; \
 	case 250: switch (rdata->rdclass) { \
 		case 255: result = towire_any_tsig(rdata, cctx, target); break; \
 		default: use_default = true; break; \
 		} \
 		break; \
-	case 256: result = towire_uri(rdata, cctx, target); break; \
-	case 257: result = towire_caa(rdata, cctx, target); break; \
-	case 258: result = towire_avc(rdata, cctx, target); break; \
-	case 259: result = towire_doa(rdata, cctx, target); break; \
-	case 260: result = towire_amtrelay(rdata, cctx, target); break; \
-	case 261: result = towire_resinfo(rdata, cctx, target); break; \
-	case 262: result = towire_wallet(rdata, cctx, target); break; \
-	case 32768: result = towire_ta(rdata, cctx, target); break; \
-	case 32769: result = towire_dlv(rdata, cctx, target); break; \
-	case 65533: result = towire_keydata(rdata, cctx, target); break; \
+	case dns_rdatatype_uri: result = towire_uri(rdata, cctx, target); break; \
+	case dns_rdatatype_caa: result = towire_caa(rdata, cctx, target); break; \
+	case dns_rdatatype_avc: result = towire_avc(rdata, cctx, target); break; \
+	case dns_rdatatype_doa: result = towire_doa(rdata, cctx, target); break; \
+	case dns_rdatatype_amtrelay: result = towire_amtrelay(rdata, cctx, target); break; \
+	case dns_rdatatype_resinfo: result = towire_resinfo(rdata, cctx, target); break; \
+	case dns_rdatatype_wallet: result = towire_wallet(rdata, cctx, target); break; \
+	case dns_rdatatype_ta: result = towire_ta(rdata, cctx, target); break; \
+	case dns_rdatatype_dlv: result = towire_dlv(rdata, cctx, target); break; \
+	case dns_rdatatype_keydata: result = towire_keydata(rdata, cctx, target); break; \
 	default: use_default = true; break; \
 	}
 
