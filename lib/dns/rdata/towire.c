@@ -141,7 +141,7 @@ towire_afsdb(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_amtrelay(ARGS_TOWIRE) {
+towire_any_amtrelay_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	REQUIRE(rdata->type == dns_rdatatype_amtrelay);
@@ -155,7 +155,7 @@ towire_amtrelay(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_avc(ARGS_TOWIRE) {
+towire_any_avc_tomem_ge0(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_avc);
 
 	UNUSED(cctx);
@@ -165,7 +165,7 @@ towire_avc(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_brid(ARGS_TOWIRE) {
+towire_any_brid_tomem_ge1(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_brid);
 	REQUIRE(rdata->length > 0);
 
@@ -176,7 +176,7 @@ towire_brid(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_caa(ARGS_TOWIRE) {
+towire_any_caa_tomem_ge3(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	REQUIRE(rdata->type == dns_rdatatype_caa);
@@ -191,7 +191,7 @@ towire_caa(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_cdnskey(ARGS_TOWIRE) {
+towire_any_cdnskey_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_cdnskey);
@@ -205,7 +205,7 @@ towire_cdnskey(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_cds(ARGS_TOWIRE) {
+towire_any_cds_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_cds);
@@ -219,7 +219,7 @@ towire_cds(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_cert(ARGS_TOWIRE) {
+towire_any_cert_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_cert);
@@ -251,7 +251,7 @@ towire_cname(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_csync(ARGS_TOWIRE) {
+towire_any_csync_tomem_ge6(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_csync);
 	REQUIRE(rdata->length >= 6);
 
@@ -262,7 +262,7 @@ towire_csync(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_dlv(ARGS_TOWIRE) {
+towire_any_dlv_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_dlv);
@@ -293,7 +293,7 @@ towire_dname(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_dnskey(ARGS_TOWIRE) {
+towire_any_dnskey_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata != NULL);
@@ -308,7 +308,7 @@ towire_dnskey(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_doa(ARGS_TOWIRE) {
+towire_any_doa_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	UNUSED(cctx);
@@ -323,7 +323,7 @@ towire_doa(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_ds(ARGS_TOWIRE) {
+towire_any_ds_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_ds);
@@ -358,7 +358,7 @@ towire_dsync(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_eui48(ARGS_TOWIRE) {
+towire_any_eui48_tomem_eq6(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_eui48);
 	REQUIRE(rdata->length == 6);
 
@@ -369,7 +369,7 @@ towire_eui48(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_eui64(ARGS_TOWIRE) {
+towire_any_eui64_tomem_eq8(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_eui64);
 	REQUIRE(rdata->length == 8);
 
@@ -380,7 +380,7 @@ towire_eui64(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_gpos(ARGS_TOWIRE) {
+towire_any_gpos_tomem_ge1(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_gpos);
 	REQUIRE(rdata->length != 0);
 
@@ -391,7 +391,7 @@ towire_gpos(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_hhit(ARGS_TOWIRE) {
+towire_any_hhit_tomem_ge1(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_hhit);
 	REQUIRE(rdata->length > 0);
 
@@ -402,7 +402,7 @@ towire_hhit(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_hinfo(ARGS_TOWIRE) {
+towire_any_hinfo_tomem_ge1(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
 	REQUIRE(rdata->type == dns_rdatatype_hinfo);
@@ -413,7 +413,7 @@ towire_hinfo(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_hip(ARGS_TOWIRE) {
+towire_any_hip_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	REQUIRE(rdata->type == dns_rdatatype_hip);
@@ -427,7 +427,7 @@ towire_hip(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_ipseckey(ARGS_TOWIRE) {
+towire_any_ipseckey_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	REQUIRE(rdata->type == dns_rdatatype_ipseckey);
@@ -441,7 +441,7 @@ towire_ipseckey(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_isdn(ARGS_TOWIRE) {
+towire_any_isdn_tomem_ge1(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
 	REQUIRE(rdata->type == dns_rdatatype_isdn);
@@ -452,7 +452,7 @@ towire_isdn(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_key(ARGS_TOWIRE) {
+towire_any_key_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata != NULL);
@@ -467,7 +467,7 @@ towire_key(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_keydata(ARGS_TOWIRE) {
+towire_any_keydata_tomem_ge0(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_keydata);
@@ -480,7 +480,7 @@ towire_keydata(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_l32(ARGS_TOWIRE) {
+towire_any_l32_tomem_eq6(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_l32);
 	REQUIRE(rdata->length == 6);
 
@@ -491,7 +491,7 @@ towire_l32(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_l64(ARGS_TOWIRE) {
+towire_any_l64_tomem_eq10(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_l64);
 	REQUIRE(rdata->length == 10);
 
@@ -502,7 +502,7 @@ towire_l64(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_loc(ARGS_TOWIRE) {
+towire_any_loc_tomem_ge1(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
 	REQUIRE(rdata->type == dns_rdatatype_loc);
@@ -513,7 +513,7 @@ towire_loc(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_lp(ARGS_TOWIRE) {
+towire_any_lp_tomem_ge1(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_lp);
 	REQUIRE(rdata->length != 0);
 
@@ -706,7 +706,7 @@ towire_naptr(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_nid(ARGS_TOWIRE) {
+towire_any_nid_tomem_eq10(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_nid);
 	REQUIRE(rdata->length == 10);
 
@@ -717,7 +717,7 @@ towire_nid(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_ninfo(ARGS_TOWIRE) {
+towire_any_ninfo_tomem_ge0(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_ninfo);
 
 	UNUSED(cctx);
@@ -745,7 +745,7 @@ towire_ns(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_nsec3(ARGS_TOWIRE) {
+towire_any_nsec3_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_nsec3);
@@ -759,7 +759,7 @@ towire_nsec3(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_nsec3param(ARGS_TOWIRE) {
+towire_any_nsec3param_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_nsec3param);
@@ -792,7 +792,7 @@ towire_nsec(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_null(ARGS_TOWIRE) {
+towire_any_null_tomem_ge0(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_null);
 
 	UNUSED(cctx);
@@ -821,7 +821,7 @@ towire_nxt(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_openpgpkey(ARGS_TOWIRE) {
+towire_any_openpgpkey_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_openpgpkey);
@@ -835,7 +835,7 @@ towire_openpgpkey(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_opt(ARGS_TOWIRE) {
+towire_any_opt_tomem_ge0(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_opt);
 
 	UNUSED(cctx);
@@ -863,7 +863,7 @@ towire_ptr(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_resinfo(ARGS_TOWIRE) {
+towire_any_resinfo_tomem_ge0(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_resinfo);
 
 	UNUSED(cctx);
@@ -873,7 +873,7 @@ towire_resinfo(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_rkey(ARGS_TOWIRE) {
+towire_any_rkey_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata != NULL);
@@ -1015,7 +1015,7 @@ towire_sig(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_sink(ARGS_TOWIRE) {
+towire_any_sink_tomem_ge3(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_sink);
 	REQUIRE(rdata->length >= 3);
 
@@ -1026,7 +1026,7 @@ towire_sink(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_smimea(ARGS_TOWIRE) {
+towire_any_smimea_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_smimea);
@@ -1076,7 +1076,7 @@ towire_soa(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_spf(ARGS_TOWIRE) {
+towire_any_spf_tomem_ge0(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_spf);
 
 	UNUSED(cctx);
@@ -1086,7 +1086,7 @@ towire_spf(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_sshfp(ARGS_TOWIRE) {
+towire_any_sshfp_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_sshfp);
@@ -1100,7 +1100,7 @@ towire_sshfp(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_ta(ARGS_TOWIRE) {
+towire_any_ta_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_ta);
@@ -1162,7 +1162,7 @@ towire_tkey(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_tlsa(ARGS_TOWIRE) {
+towire_any_tlsa_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_tlsa);
@@ -1176,7 +1176,7 @@ towire_tlsa(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_txt(ARGS_TOWIRE) {
+towire_any_txt_tomem_ge0(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_txt);
 
 	UNUSED(cctx);
@@ -1186,7 +1186,7 @@ towire_txt(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_uri(ARGS_TOWIRE) {
+towire_any_uri_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	REQUIRE(rdata->type == dns_rdatatype_uri);
@@ -1200,7 +1200,7 @@ towire_uri(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_wallet(ARGS_TOWIRE) {
+towire_any_wallet_tomem_ge0(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_wallet);
 
 	UNUSED(cctx);
@@ -1210,7 +1210,7 @@ towire_wallet(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_x25(ARGS_TOWIRE) {
+towire_any_x25_tomem_ge1(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
 	REQUIRE(rdata->type == dns_rdatatype_x25);
@@ -1221,7 +1221,7 @@ towire_x25(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_zonemd(ARGS_TOWIRE) {
+towire_any_zonemd_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_zonemd);
@@ -1235,7 +1235,7 @@ towire_zonemd(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_hs_a(ARGS_TOWIRE) {
+towire_hs_a_tomem_eq4(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	REQUIRE(rdata->type == dns_rdatatype_a);
@@ -1285,7 +1285,7 @@ towire_in_a6(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_a(ARGS_TOWIRE) {
+towire_in_a_tomem_eq4(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	REQUIRE(rdata->type == dns_rdatatype_a);
@@ -1305,7 +1305,7 @@ towire_in_a(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_aaaa(ARGS_TOWIRE) {
+towire_in_aaaa_tomem_eq16(ARGS_TOWIRE) {
 	isc_region_t region;
 
 	UNUSED(cctx);
@@ -1325,7 +1325,7 @@ towire_in_aaaa(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_apl(ARGS_TOWIRE) {
+towire_in_apl_tomem_ge0(ARGS_TOWIRE) {
 	UNUSED(cctx);
 
 	REQUIRE(rdata->type == dns_rdatatype_apl);
@@ -1336,7 +1336,7 @@ towire_in_apl(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_atma(ARGS_TOWIRE) {
+towire_in_atma_tomem_ge1(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_atma);
 	REQUIRE(rdata->rdclass == dns_rdataclass_in);
 	REQUIRE(rdata->length != 0);
@@ -1348,7 +1348,7 @@ towire_in_atma(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_dhcid(ARGS_TOWIRE) {
+towire_in_dhcid_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	REQUIRE(rdata->type == dns_rdatatype_dhcid);
@@ -1363,7 +1363,7 @@ towire_in_dhcid(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_eid(ARGS_TOWIRE) {
+towire_in_eid_tomem_ge1(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_eid);
 	REQUIRE(rdata->rdclass == dns_rdataclass_in);
 	REQUIRE(rdata->length != 0);
@@ -1405,7 +1405,7 @@ towire_in_kx(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_nimloc(ARGS_TOWIRE) {
+towire_in_nimloc_tomem_ge1(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_nimloc);
 	REQUIRE(rdata->rdclass == dns_rdataclass_in);
 	REQUIRE(rdata->length != 0);
@@ -1435,7 +1435,7 @@ towire_in_nsap_ptr(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_nsap(ARGS_TOWIRE) {
+towire_in_nsap_tomem_ge1(ARGS_TOWIRE) {
 	REQUIRE(rdata->type == dns_rdatatype_nsap);
 	REQUIRE(rdata->rdclass == dns_rdataclass_in);
 	REQUIRE(rdata->length != 0);
@@ -1515,7 +1515,7 @@ towire_in_svcb(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_in_wks(ARGS_TOWIRE) {
+towire_in_wks_tomem_ge1(ARGS_TOWIRE) {
 	isc_region_t sr;
 
 	UNUSED(cctx);
@@ -1527,167 +1527,6 @@ towire_in_wks(ARGS_TOWIRE) {
 	dns_rdata_toregion(rdata, &sr);
 	return mem_tobuffer(target, sr.base, sr.length);
 }
-
-#define TOWIRESWITCH \
-	switch (rdata->type) { \
-	case dns_rdatatype_a: switch (rdata->rdclass) { \
-		case 1: result = towire_in_a(rdata, cctx, target); break; \
-		case 3: result = towire_ch_a(rdata, cctx, target); break; \
-		case 4: result = towire_hs_a(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_ns: result = towire_ns(rdata, cctx, target); break; \
-	case dns_rdatatype_md: result = towire_md(rdata, cctx, target); break; \
-	case dns_rdatatype_mf: result = towire_mf(rdata, cctx, target); break; \
-	case dns_rdatatype_cname: result = towire_cname(rdata, cctx, target); break; \
-	case dns_rdatatype_soa: result = towire_soa(rdata, cctx, target); break; \
-	case dns_rdatatype_mb: result = towire_mb(rdata, cctx, target); break; \
-	case dns_rdatatype_mg: result = towire_mg(rdata, cctx, target); break; \
-	case dns_rdatatype_mr: result = towire_mr(rdata, cctx, target); break; \
-	case dns_rdatatype_null: result = towire_null(rdata, cctx, target); break; \
-	case 11: switch (rdata->rdclass) { \
-		case 1: result = towire_in_wks(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_ptr: result = towire_ptr(rdata, cctx, target); break; \
-	case dns_rdatatype_hinfo: result = towire_hinfo(rdata, cctx, target); break; \
-	case dns_rdatatype_minfo: result = towire_minfo(rdata, cctx, target); break; \
-	case dns_rdatatype_mx: result = towire_mx(rdata, cctx, target); break; \
-	case dns_rdatatype_txt: result = towire_txt(rdata, cctx, target); break; \
-	case dns_rdatatype_rp: result = towire_rp(rdata, cctx, target); break; \
-	case dns_rdatatype_afsdb: result = towire_afsdb(rdata, cctx, target); break; \
-	case dns_rdatatype_x25: result = towire_x25(rdata, cctx, target); break; \
-	case dns_rdatatype_isdn: result = towire_isdn(rdata, cctx, target); break; \
-	case dns_rdatatype_rt: result = towire_rt(rdata, cctx, target); break; \
-	case 22: switch (rdata->rdclass) { \
-		case 1: result = towire_in_nsap(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case 23: switch (rdata->rdclass) { \
-		case 1: result = towire_in_nsap_ptr(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_sig: result = towire_sig(rdata, cctx, target); break; \
-	case dns_rdatatype_key: result = towire_key(rdata, cctx, target); break; \
-	case 26: switch (rdata->rdclass) { \
-		case 1: result = towire_in_px(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case 27: result = towire_gpos(rdata, cctx, target); break; \
-	case 28: switch (rdata->rdclass) { \
-		case 1: result = towire_in_aaaa(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_loc: result = towire_loc(rdata, cctx, target); break; \
-	case dns_rdatatype_nxt: result = towire_nxt(rdata, cctx, target); break; \
-	case 31: switch (rdata->rdclass) { \
-		case 1: result = towire_in_eid(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case 32: switch (rdata->rdclass) { \
-		case 1: result = towire_in_nimloc(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case 33: switch (rdata->rdclass) { \
-		case 1: result = towire_in_srv(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case 34: switch (rdata->rdclass) { \
-		case 1: result = towire_in_atma(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case 35: result = towire_naptr(rdata, cctx, target); break; \
-	case 36: switch (rdata->rdclass) { \
-		case 1: result = towire_in_kx(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case 37: result = towire_cert(rdata, cctx, target); break; \
-	case 38: switch (rdata->rdclass) { \
-		case 1: result = towire_in_a6(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_dname: result = towire_dname(rdata, cctx, target); break; \
-	case dns_rdatatype_sink: result = towire_sink(rdata, cctx, target); break; \
-	case dns_rdatatype_opt: result = towire_opt(rdata, cctx, target); break; \
-	case 42: switch (rdata->rdclass) { \
-		case 1: result = towire_in_apl(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_ds: result = towire_ds(rdata, cctx, target); break; \
-	case dns_rdatatype_sshfp: result = towire_sshfp(rdata, cctx, target); break; \
-	case dns_rdatatype_ipseckey: result = towire_ipseckey(rdata, cctx, target); break; \
-	case dns_rdatatype_rrsig: result = towire_rrsig(rdata, cctx, target); break; \
-	case dns_rdatatype_nsec: result = towire_nsec(rdata, cctx, target); break; \
-	case dns_rdatatype_dnskey: result = towire_dnskey(rdata, cctx, target); break; \
-	case 49: switch (rdata->rdclass) { \
-		case 1: result = towire_in_dhcid(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_nsec3: result = towire_nsec3(rdata, cctx, target); break; \
-	case dns_rdatatype_nsec3param: result = towire_nsec3param(rdata, cctx, target); break; \
-	case dns_rdatatype_tlsa: result = towire_tlsa(rdata, cctx, target); break; \
-	case dns_rdatatype_smimea: result = towire_smimea(rdata, cctx, target); break; \
-	case dns_rdatatype_hip: result = towire_hip(rdata, cctx, target); break; \
-	case dns_rdatatype_ninfo: result = towire_ninfo(rdata, cctx, target); break; \
-	case dns_rdatatype_rkey: result = towire_rkey(rdata, cctx, target); break; \
-	case dns_rdatatype_talink: result = towire_talink(rdata, cctx, target); break; \
-	case dns_rdatatype_cds: result = towire_cds(rdata, cctx, target); break; \
-	case dns_rdatatype_cdnskey: result = towire_cdnskey(rdata, cctx, target); break; \
-	case dns_rdatatype_openpgpkey: result = towire_openpgpkey(rdata, cctx, target); break; \
-	case dns_rdatatype_csync: result = towire_csync(rdata, cctx, target); break; \
-	case dns_rdatatype_zonemd: result = towire_zonemd(rdata, cctx, target); break; \
-	case 64: switch (rdata->rdclass) { \
-		case 1: result = towire_in_svcb(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case 65: switch (rdata->rdclass) { \
-		case 1: result = towire_in_https(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_dsync: result = towire_dsync(rdata, cctx, target); break; \
-	case dns_rdatatype_hhit: result = towire_hhit(rdata, cctx, target); break; \
-	case dns_rdatatype_brid: result = towire_brid(rdata, cctx, target); break; \
-	case dns_rdatatype_spf: result = towire_spf(rdata, cctx, target); break; \
-	case dns_rdatatype_nid: result = towire_nid(rdata, cctx, target); break; \
-	case dns_rdatatype_l32: result = towire_l32(rdata, cctx, target); break; \
-	case dns_rdatatype_l64: result = towire_l64(rdata, cctx, target); break; \
-	case dns_rdatatype_lp: result = towire_lp(rdata, cctx, target); break; \
-	case dns_rdatatype_eui48: result = towire_eui48(rdata, cctx, target); break; \
-	case dns_rdatatype_eui64: result = towire_eui64(rdata, cctx, target); break; \
-	case dns_rdatatype_tkey: result = towire_tkey(rdata, cctx, target); break; \
-	case 250: switch (rdata->rdclass) { \
-		case 255: result = towire_any_tsig(rdata, cctx, target); break; \
-		default: use_default = true; break; \
-		} \
-		break; \
-	case dns_rdatatype_uri: result = towire_uri(rdata, cctx, target); break; \
-	case dns_rdatatype_caa: result = towire_caa(rdata, cctx, target); break; \
-	case dns_rdatatype_avc: result = towire_avc(rdata, cctx, target); break; \
-	case dns_rdatatype_doa: result = towire_doa(rdata, cctx, target); break; \
-	case dns_rdatatype_amtrelay: result = towire_amtrelay(rdata, cctx, target); break; \
-	case dns_rdatatype_resinfo: result = towire_resinfo(rdata, cctx, target); break; \
-	case dns_rdatatype_wallet: result = towire_wallet(rdata, cctx, target); break; \
-	case dns_rdatatype_ta: result = towire_ta(rdata, cctx, target); break; \
-	case dns_rdatatype_dlv: result = towire_dlv(rdata, cctx, target); break; \
-	case dns_rdatatype_keydata: result = towire_keydata(rdata, cctx, target); break; \
-	default: use_default = true; break; \
-	}
 
 isc_result_t
 dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
@@ -1710,7 +1549,394 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 
 	st = *target;
 
-	TOWIRESWITCH
+	switch (rdata->type) {
+	case ((dns_rdatatype_t)dns_rdatatype_a):
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_a_tomem_eq4(rdata, cctx, target);
+			break;
+		case 3:
+			result = towire_ch_a(rdata, cctx, target);
+			break;
+		case 4:
+			result = towire_hs_a_tomem_eq4(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_ns):
+		result = towire_ns(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_md):
+		result = towire_md(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_mf):
+		result = towire_mf(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_cname):
+		result = towire_cname(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_soa):
+		result = towire_soa(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_mb):
+		result = towire_mb(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_mg):
+		result = towire_mg(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_mr):
+		result = towire_mr(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_null):
+		result = towire_any_null_tomem_ge0(rdata, cctx, target);
+		break;
+	case 11:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_wks_tomem_ge1(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_ptr):
+		result = towire_ptr(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_hinfo):
+		result = towire_any_hinfo_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_minfo):
+		result = towire_minfo(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_mx):
+		result = towire_mx(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_txt):
+		result = towire_any_txt_tomem_ge0(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_rp):
+		result = towire_rp(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_afsdb):
+		result = towire_afsdb(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_x25):
+		result = towire_any_x25_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_isdn):
+		result = towire_any_isdn_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_rt):
+		result = towire_rt(rdata, cctx, target);
+		break;
+	case 22:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_nsap_tomem_ge1(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case 23:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_nsap_ptr(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_sig):
+		result = towire_sig(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_key):
+		result = towire_any_key_tomem_ge1(rdata, cctx, target);
+		break;
+	case 26:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_px(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case 27:
+		result = towire_any_gpos_tomem_ge1(rdata, cctx, target);
+		break;
+	case 28:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_aaaa_tomem_eq16(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_loc):
+		result = towire_any_loc_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_nxt):
+		result = towire_nxt(rdata, cctx, target);
+		break;
+	case 31:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_eid_tomem_ge1(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case 32:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_nimloc_tomem_ge1(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case 33:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_srv(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case 34:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_atma_tomem_ge1(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case 35:
+		result = towire_naptr(rdata, cctx, target);
+		break;
+	case 36:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_kx(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case 37:
+		result = towire_any_cert_tomem_ge1(rdata, cctx, target);
+		break;
+	case 38:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_a6(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_dname):
+		result = towire_dname(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_sink):
+		result = towire_any_sink_tomem_ge3(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_opt):
+		result = towire_any_opt_tomem_ge0(rdata, cctx, target);
+		break;
+	case 42:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_apl_tomem_ge0(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_ds):
+		result = towire_any_ds_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_sshfp):
+		result = towire_any_sshfp_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_ipseckey):
+		result = towire_any_ipseckey_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_rrsig):
+		result = towire_rrsig(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_nsec):
+		result = towire_nsec(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_dnskey):
+		result = towire_any_dnskey_tomem_ge1(rdata, cctx, target);
+		break;
+	case 49:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_dhcid_tomem_ge1(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_nsec3):
+		result = towire_any_nsec3_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_nsec3param):
+		result = towire_any_nsec3param_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_tlsa):
+		result = towire_any_tlsa_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_smimea):
+		result = towire_any_smimea_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_hip):
+		result = towire_any_hip_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_ninfo):
+		result = towire_any_ninfo_tomem_ge0(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_rkey):
+		result = towire_any_rkey_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_talink):
+		result = towire_talink(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_cds):
+		result = towire_any_cds_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_cdnskey):
+		result = towire_any_cdnskey_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_openpgpkey):
+		result = towire_any_openpgpkey_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_csync):
+		result = towire_any_csync_tomem_ge6(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_zonemd):
+		result = towire_any_zonemd_tomem_ge1(rdata, cctx, target);
+		break;
+	case 64:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_svcb(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case 65:
+		switch (rdata->rdclass) {
+		case 1:
+			result = towire_in_https(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_dsync):
+		result = towire_dsync(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_hhit):
+		result = towire_any_hhit_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_brid):
+		result = towire_any_brid_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_spf):
+		result = towire_any_spf_tomem_ge0(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_nid):
+		result = towire_any_nid_tomem_eq10(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_l32):
+		result = towire_any_l32_tomem_eq6(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_l64):
+		result = towire_any_l64_tomem_eq10(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_lp):
+		result = towire_any_lp_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_eui48):
+		result = towire_any_eui48_tomem_eq6(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_eui64):
+		result = towire_any_eui64_tomem_eq8(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_tkey):
+		result = towire_tkey(rdata, cctx, target);
+		break;
+	case 250:
+		switch (rdata->rdclass) {
+		case 255:
+			result = towire_any_tsig(rdata, cctx, target);
+			break;
+		default:
+			use_default = 1;
+			break;
+		}
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_uri):
+		result = towire_any_uri_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_caa):
+		result = towire_any_caa_tomem_ge3(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_avc):
+		result = towire_any_avc_tomem_ge0(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_doa):
+		result = towire_any_doa_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_amtrelay):
+		result = towire_any_amtrelay_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_resinfo):
+		result = towire_any_resinfo_tomem_ge0(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_wallet):
+		result = towire_any_wallet_tomem_ge0(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_ta):
+		result = towire_any_ta_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_dlv):
+		result = towire_any_dlv_tomem_ge1(rdata, cctx, target);
+		break;
+	case ((dns_rdatatype_t)dns_rdatatype_keydata):
+		result = towire_any_keydata_tomem_ge0(rdata, cctx, target);
+		break;
+	default:
+		use_default = 1;
+		break;
+	}
 
 	if (use_default) {
 		isc_buffer_availableregion(target, &tr);
