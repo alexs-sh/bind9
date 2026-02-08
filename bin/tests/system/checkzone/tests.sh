@@ -335,5 +335,13 @@ n=$((n + 1))
 if [ $ret != 0 ]; then echo_i "failed"; fi
 status=$((status + ret))
 
+echo_i "Checking DELEG in a non-IN zone ($n)"
+ret=0
+$CHECKZONE example zones/deleg.db >test.out.$n || ret=1
+$CHECKZONE -c chaos example zones/deleg.db >test.out.$n && ret=1
+n=$((n + 1))
+if [ $ret != 0 ]; then echo_i "failed"; fi
+status=$((status + ret))
+
 echo_i "exit status: $status"
 [ $status -eq 0 ] || exit 1
