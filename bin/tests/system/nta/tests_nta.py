@@ -14,6 +14,8 @@ from re import compile as Re
 import os
 import time
 
+import dns.rcode
+
 import isctest
 
 
@@ -314,7 +316,7 @@ def test_nta_regular(servers):
     # NTA lifted; secure.example. flush the cache to trigger a new query,
     # and it should now return an AD=1 answer.
     ns4.rndc("flushtree secure.example")
-    res = isctest.query.tcp(m, "10.53.0.4")
+    res = isctest.query.tcp(m, "10.53.0.4", expected_rcode=dns.rcode.NOERROR)
     isctest.check.noerror(res)
     isctest.check.adflag(res)
 
