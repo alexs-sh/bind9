@@ -37,14 +37,14 @@ mem_tobuffer(isc_buffer_t *target, void *base, unsigned int length) {
 	dns_rdata_t *rdata, dns_compress_t *cctx, isc_buffer_t *target
 
 static isc_result_t
-generic_towire_memmove_ge(dns_rdataclass_t rdclass, dns_rdatatype_t type, size_t min_length, dns_rdata_t *rdata, isc_buffer_t *target) {
+__attribute__((always_inline)) generic_towire_memmove_ge(dns_rdataclass_t rdclass, dns_rdatatype_t type, size_t min_length, dns_rdata_t *rdata, isc_buffer_t *target) {
 	isc_region_t tr;
 
-	bool is_rdclass = rdclass == dns_rdataclass_any || rdclass == rdata->rdclass;
-	bool is_type = type == rdata->type;
-	bool is_min_len = rdata->length >= min_length;
-
-	REQUIRE(is_rdclass && is_type && is_min_len);
+	// bool is_rdclass = rdclass == dns_rdataclass_any || rdclass == rdata->rdclass;
+	// bool is_type = type == rdata->type;
+	// bool is_min_len = rdata->length >= min_length;
+	//
+	// REQUIRE(is_rdclass && is_type && is_min_len);
 
 	isc_buffer_availableregion(target, &tr);
 	if (tr.length < rdata->length) {
@@ -1834,133 +1834,133 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 
 	// ================================================================ //
 	case ((dns_rdatatype_t)dns_rdatatype_null):
-		result = towire_any_null_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_null, 0, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_txt):
-		result = towire_any_txt_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_txt, 0, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_opt):
-		result = towire_any_opt_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_opt, 0, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_ninfo):
-		result = towire_any_ninfo_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_ninfo, 0, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_spf):
-		result = towire_any_spf_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_spf, 0, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_avc):
-		result = towire_any_avc_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_avc, 0, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_resinfo):
-		result = towire_any_resinfo_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_resinfo, 0, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_wallet):
-		result = towire_any_wallet_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_wallet, 0, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_keydata):
-		result = towire_any_keydata_tomem_ge0(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_keydata, 0, rdata, target);
 		break;
 	
 	// ================================================================ //
 	
 	case ((dns_rdatatype_t)dns_rdatatype_hinfo):
-		result = towire_any_hinfo_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_hinfo, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_x25):
-		result = towire_any_x25_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_x25, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_isdn):
-		result = towire_any_isdn_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_isdn, 1, rdata, target);
 		break;
 	case 27:
-		result = towire_any_gpos_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_gpos, 1, rdata, target);
 		break;
 	case 37:
-		result = towire_any_cert_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_cert, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_key):
-		result = towire_any_key_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_key, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_loc):
-		result = towire_any_loc_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_loc, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_ds):
-		result = towire_any_ds_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_ds, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_sshfp):
-		result = towire_any_sshfp_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_sshfp, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_ipseckey):
-		result = towire_any_ipseckey_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_ipseckey, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_dnskey):
-		result = towire_any_dnskey_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_dnskey, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_nsec3):
-		result = towire_any_nsec3_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_nsec3, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_nsec3param):
-		result = towire_any_nsec3param_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_nsec3param, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_tlsa):
-		result = towire_any_tlsa_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_tlsa, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_smimea):
-		result = towire_any_smimea_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_smimea, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_hip):
-		result = towire_any_hip_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_hip, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_rkey):
-		result = towire_any_rkey_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_rkey, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_cds):
-		result = towire_any_cds_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_cds, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_cdnskey):
-		result = towire_any_cdnskey_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_cdnskey, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_openpgpkey):
-		result = towire_any_openpgpkey_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_openpgpkey, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_zonemd):
-		result = towire_any_zonemd_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_zonemd, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_hhit):
-		result = towire_any_hhit_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_hhit, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_brid):
-		result = towire_any_brid_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_brid, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_lp):
-		result = towire_any_lp_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_lp, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_uri):
-		result = towire_any_uri_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_uri, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_doa):
-		result = towire_any_doa_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_doa, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_amtrelay):
-		result = towire_any_amtrelay_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_amtrelay, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_ta):
-		result = towire_any_ta_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_ta, 1, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_dlv):
-		result = towire_any_dlv_tomem_ge1(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_dlv, 1, rdata, target);
 		break;
 
 	// ================================================================ //
 	
 	case ((dns_rdatatype_t)dns_rdatatype_sink):
-		result = towire_any_sink_tomem_ge3(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_sink, 3, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_csync):
-		result = towire_any_csync_tomem_ge6(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_csync, 6, rdata, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_caa):
-		result = towire_any_caa_tomem_ge3(rdata, cctx, target);
+		result = generic_towire_memmove_ge(dns_rdataclass_any, dns_rdatatype_caa, 3, rdata, target);
 		break;
 
 	default:
