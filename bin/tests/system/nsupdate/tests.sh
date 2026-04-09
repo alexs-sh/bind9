@@ -3336,11 +3336,11 @@ grep "ANSWER: 2," dig.out.post.ns1.$n >/dev/null || ret=1
 
 n=$((n + 1))
 ret=0
-echo_i "check APL with empty rdata yxrrset-data prerequisite works ($n)"
+echo_i "check APL with empty rdata yxrrset-exact prerequisite works ($n)"
 $NSUPDATE -k ns1/ddns.key <<END >nsupdate.out.test$n 2>&1 || ret=1
     server 10.53.0.1 ${PORT}
-    prereq yxrrset-data update.nil. APL
-    prereq yxrrset-data update.nil. APL 1:10.53.0.2/32
+    prereq yxrrset-exact update.nil. APL
+    prereq yxrrset-exact update.nil. APL 1:10.53.0.2/32
     update add update.nil 3600 IN TXT "APL empty rdata"
     send
 END
@@ -3354,10 +3354,10 @@ grep 'TXT."APL empty rdata"' dig.out.ns1.$n >/dev/null || ret=1
 
 n=$((n + 1))
 ret=0
-echo_i "check APL with empty rdata delete-data works ($n)"
+echo_i "check APL with empty rdata delete-exact works ($n)"
 $NSUPDATE -k ns1/ddns.key <<END >nsupdate.out.test$n 2>&1 || ret=1
     server 10.53.0.1 ${PORT}
-    update delete-data update.nil IN APL
+    update delete-exact update.nil IN APL
     send
 END
 $DIG $DIGOPTS update.nil APL @10.53.0.1 >dig.out.ns1.$n || ret=1
