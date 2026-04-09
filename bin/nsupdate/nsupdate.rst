@@ -342,9 +342,9 @@ The command formats and their meanings are as follows:
    is assumed.
 
 ``prereq yxrrset domain-name class type``
-   This command requires that a resource record of the specified ``type``,
-   ``class`` and ``domain-name`` exist. If ``class`` is omitted, IN
-   (internet) is assumed.
+   This command requires that one or more resource records of the
+   specified ``type``, ``class`` and ``domain-name`` exist. If
+   ``class`` is omitted, IN (internet) is assumed.
 
 ``prereq yxrrset domain-name class type data``
    With this command, the ``data`` from each set of prerequisites
@@ -354,28 +354,30 @@ The command formats and their meanings are as follows:
    ``class``, and ``domain-name``. The ``data`` are written in the
    standard text representation of the resource record's RDATA.
 
-   Note RDATA which is empty (e.g. APL with an zero length rdata)
-   needs to be entered using ``\# 0`` form.
+   RDATA which is empty (e.g. APL with a zero-length RDATA) can
+   be specified using the ``\# 0`` form, or with ``yxrrset-exact``.
 
-``prereq yxrrset-data domain-name class type [data]``
-   This command is similar to ``prereq yxrrset domain-name class
-   type data`` but the data field is implicity present allowing
-   types which support empty data fields to be entered.
+``prereq yxrrset-exact domain-name class type [data]``
+   This command is similar to ``prereq yxrrset domain-name class type
+   data`` but it always specifies exactly one RR; the ``data`` field is
+   implicitly present. If ``data`` is omitted, then this references an
+   RR with empty RDATA, instead of referencing the entire RRset.
 
-``update delete domain-name ttl class type data``
+``update delete domain-name ttl class [type] [data]``
    This command deletes any resource records named ``domain-name``.
    If ``type`` and ``data`` are provided, only matching resource
    records are removed.  The Internet class is assumed if ``class``
    is not supplied. The ``ttl`` is ignored, and is only allowed for
    compatibility.
 
-   Note RDATA which is empty (e.g. APL with an zero length rdata)
-   needs to be entered using ``\# 0`` form.
+   RDATA which is empty (e.g. APL with a zero-length RDATA) can
+   be specified using the ``\# 0`` form, or with ``delete-exact``.
 
-``update delete-data domain-name ttl class type [data]``
-   This command is similar to ``update delete domain-name ttl class
-   type data`` but the data field is implicity present allowing
-   types which support empty data fields to be entered.
+``update delete-exact domain-name ttl class type [data]``
+   This command is similar to ``update delete domain-name class type
+   data`` but it always specifies exactly one RR; the ``data`` field is
+   implicitly present. If ``data`` is omitted, then this references an RR
+   with empty RDATA, instead of referencing the entire RRset.
 
 ``update add domain-name ttl class type data``
    This command adds a new resource record with the specified

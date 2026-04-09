@@ -1484,7 +1484,7 @@ evaluate_prereq(char *cmdline) {
 		ispositive = true;
 		isrrset = true;
 		data = false;
-	} else if (strcasecmp(word, "yxrrset-data") == 0) {
+	} else if (strcasecmp(word, "yxrrset-exact") == 0) {
 		ispositive = true;
 		isrrset = true;
 		data = true;
@@ -2107,10 +2107,10 @@ evaluate_update(char *cmdline) {
 	} else if (strcasecmp(word, "del") == 0) {
 		isdelete = true;
 		data = false;
-	} else if (strcasecmp(word, "delete-data") == 0) {
+	} else if (strcasecmp(word, "delete-exact") == 0) {
 		isdelete = true;
 		data = true;
-	} else if (strcasecmp(word, "del-data") == 0) {
+	} else if (strcasecmp(word, "del-exact") == 0) {
 		isdelete = true;
 		data = true;
 	} else if (strcasecmp(word, "add") == 0) {
@@ -2274,7 +2274,7 @@ do_next_command(char *cmdline) {
 	if (strcasecmp(word, "yxrrset") == 0) {
 		return make_prereq(cmdline, true, true, false);
 	}
-	if (strcasecmp(word, "yxrrset-data") == 0) {
+	if (strcasecmp(word, "yxrrset-exact") == 0) {
 		return make_prereq(cmdline, true, true, true);
 	}
 	if (strcasecmp(word, "update") == 0) {
@@ -2286,10 +2286,10 @@ do_next_command(char *cmdline) {
 	if (strcasecmp(word, "del") == 0) {
 		return update_addordelete(cmdline, false, true);
 	}
-	if (strcasecmp(word, "delete-data") == 0) {
+	if (strcasecmp(word, "delete-exact") == 0) {
 		return update_addordelete(cmdline, true, true);
 	}
-	if (strcasecmp(word, "del-data") == 0) {
+	if (strcasecmp(word, "del-exact") == 0) {
 		return update_addordelete(cmdline, true, true);
 	}
 	if (strcasecmp(word, "add") == 0) {
@@ -2417,11 +2417,11 @@ do_next_command(char *cmdline) {
 			"name exists)\n"
 			"[prereq] nxrrset ....         (require that this "
 			"RRset does not exist)\n"
-			"[prereq] yxrrset[-data] ....  (require that this "
+			"[prereq] yxrrset[-exact] .... (require that this "
 			"RRset exists)\n"
 			"[update] add ....             (add the given "
 			"record to the zone)\n"
-			"[update] del[ete][-data] .... (remove the given "
+			"[update] del[ete][-exact] ....(remove the given "
 			"record(s) from the zone)\n");
 		return STATUS_MORE;
 	}
