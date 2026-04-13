@@ -24,7 +24,14 @@ ans2_control() {
   $DIG +time=1 +tries=1 -p "${PORT}" @10.53.0.2 "${control_name}.switch._control" TXT "$@" >/dev/null 2>&1 || true
 }
 
+ans8_control() {
+  control_name=$1
+  shift
+  $DIG +time=1 +tries=1 -p "${PORT}" @10.53.0.8 "${control_name}.switch._control" TXT "$@" >/dev/null 2>&1 || true
+}
+
 ans2_control enable
+ans8_control restore
 
 max_stale_ttl=$(sed -ne 's,^[[:space:]]*max-stale-ttl \([[:digit:]]*\).*,\1,p' $TOP_SRCDIR/bin/include/defaultconfig.h)
 stale_answer_ttl=$(sed -ne 's,^[[:space:]]*stale-answer-ttl \([[:digit:]]*\).*,\1,p' $TOP_SRCDIR/bin/include/defaultconfig.h)
@@ -129,6 +136,7 @@ ret=0
 $DIG -p ${PORT} @10.53.0.8 txt update >dig.out.test$n || ret=1
 grep "ANSWER: 1," dig.out.test$n >/dev/null || ret=1
 grep "TXT.\"update\"" dig.out.test$n >/dev/null || ret=1
+ans8_control update
 if [ $ret != 0 ]; then echo_i "failed"; fi
 status=$((status + ret))
 # Query via stale CNAME — triggers the bug
@@ -169,6 +177,7 @@ ret=0
 $DIG -p ${PORT} @10.53.0.8 txt restore >dig.out.test$n || ret=1
 grep "ANSWER: 1," dig.out.test$n >/dev/null || ret=1
 grep "TXT.\"restore\"" dig.out.test$n >/dev/null || ret=1
+ans8_control restore
 if [ $ret != 0 ]; then echo_i "failed"; fi
 status=$((status + ret))
 
