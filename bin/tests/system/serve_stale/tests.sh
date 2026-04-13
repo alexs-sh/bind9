@@ -133,10 +133,7 @@ status=$((status + ret))
 n=$((n + 1))
 echo_i "update target authoritative server ($n)"
 ret=0
-$DIG -p ${PORT} @10.53.0.8 txt update >dig.out.test$n || ret=1
-grep "ANSWER: 1," dig.out.test$n >/dev/null || ret=1
-grep "TXT.\"update\"" dig.out.test$n >/dev/null || ret=1
-ans8_control update
+ans8_control update || ret=1
 if [ $ret != 0 ]; then echo_i "failed"; fi
 status=$((status + ret))
 # Query via stale CNAME — triggers the bug
@@ -174,10 +171,7 @@ status=$((status + ret))
 n=$((n + 1))
 echo_i "update target authoritative server ($n)"
 ret=0
-$DIG -p ${PORT} @10.53.0.8 txt restore >dig.out.test$n || ret=1
-grep "ANSWER: 1," dig.out.test$n >/dev/null || ret=1
-grep "TXT.\"restore\"" dig.out.test$n >/dev/null || ret=1
-ans8_control restore
+ans8_control restore || ret=1
 if [ $ret != 0 ]; then echo_i "failed"; fi
 status=$((status + ret))
 
