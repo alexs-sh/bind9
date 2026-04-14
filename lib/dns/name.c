@@ -131,6 +131,17 @@ dns_name_hasbuffer(const dns_name_t *name) {
 }
 
 bool
+dns_name_isempty(const dns_name_t *name) {
+	/*
+	 * Is 'name' valid but empty (zero length)?
+	 */
+
+	REQUIRE(DNS_NAME_VALID(name));
+
+	return name->length == 0;
+}
+
+bool
 dns_name_isabsolute(const dns_name_t *name) {
 	/*
 	 * Does 'name' end in the root label?
@@ -1874,28 +1885,83 @@ static unsigned char inaddr31172[] = "\00231\003172\007IN-ADDR\004ARPA";
 
 static unsigned char inaddr168192[] = "\003168\003192\007IN-ADDR\004ARPA";
 
-static dns_name_t const rfc1918names[] = {
-	DNS_NAME_INITABSOLUTE(inaddr10),    DNS_NAME_INITABSOLUTE(inaddr16172),
-	DNS_NAME_INITABSOLUTE(inaddr17172), DNS_NAME_INITABSOLUTE(inaddr18172),
-	DNS_NAME_INITABSOLUTE(inaddr19172), DNS_NAME_INITABSOLUTE(inaddr20172),
-	DNS_NAME_INITABSOLUTE(inaddr21172), DNS_NAME_INITABSOLUTE(inaddr22172),
-	DNS_NAME_INITABSOLUTE(inaddr23172), DNS_NAME_INITABSOLUTE(inaddr24172),
-	DNS_NAME_INITABSOLUTE(inaddr25172), DNS_NAME_INITABSOLUTE(inaddr26172),
-	DNS_NAME_INITABSOLUTE(inaddr27172), DNS_NAME_INITABSOLUTE(inaddr28172),
-	DNS_NAME_INITABSOLUTE(inaddr29172), DNS_NAME_INITABSOLUTE(inaddr30172),
-	DNS_NAME_INITABSOLUTE(inaddr31172), DNS_NAME_INITABSOLUTE(inaddr168192)
+static dns_name_t const inaddr10name = DNS_NAME_INITABSOLUTE(inaddr10);
+static dns_name_t const inaddr168192name = DNS_NAME_INITABSOLUTE(inaddr168192);
+
+dns_name_t const inaddr172names[] = {
+	DNS_NAME_INITABSOLUTE(inaddr16172), DNS_NAME_INITABSOLUTE(inaddr17172),
+	DNS_NAME_INITABSOLUTE(inaddr18172), DNS_NAME_INITABSOLUTE(inaddr19172),
+	DNS_NAME_INITABSOLUTE(inaddr20172), DNS_NAME_INITABSOLUTE(inaddr21172),
+	DNS_NAME_INITABSOLUTE(inaddr22172), DNS_NAME_INITABSOLUTE(inaddr23172),
+	DNS_NAME_INITABSOLUTE(inaddr24172), DNS_NAME_INITABSOLUTE(inaddr25172),
+	DNS_NAME_INITABSOLUTE(inaddr26172), DNS_NAME_INITABSOLUTE(inaddr27172),
+	DNS_NAME_INITABSOLUTE(inaddr28172), DNS_NAME_INITABSOLUTE(inaddr29172),
+	DNS_NAME_INITABSOLUTE(inaddr30172), DNS_NAME_INITABSOLUTE(inaddr31172)
 };
+
+dns_name_t
+dns_name_whichrfc1918(const dns_name_t *name) {
+	/*
+	 * Returns which RFC1918 zone 'name' is a subdomain of.
+	 * Returns an empty name if no match.
+	 */
+	dns_name_t result = DNS_NAME_INITEMPTY;
+	unsigned int nlabels;
+	int order;
+
+	switch (dns_name_fullcompare(name, &inaddr10name, &order, &nlabels)) {
+	case dns_namereln_subdomain:
+	case dns_namereln_equal:
+		return inaddr10name;
+	default:
+		/* Before 10.in-addr.arpa or does not end with in-addr.arpa. */
+		if (order < 0 || nlabels < 3) {
+			return result;
+		}
+	}
+
+	switch (dns_name_fullcompare(name, &inaddr168192name, &order, &nlabels))
+	{
+	case dns_namereln_subdomain:
+	case dns_namereln_equal:
+		return inaddr168192name;
+	default:
+		/* After 168.192.in-addr.arpa */
+		if (order > 0) {
+			return result;
+		}
+	}
+
+	for (size_t i = 0; i < ARRAY_SIZE(inaddr172names); i++) {
+		switch (dns_name_fullcompare(name, &inaddr172names[i], &order,
+					     &nlabels))
+		{
+		case dns_namereln_subdomain:
+		case dns_namereln_equal:
+			return inaddr172names[i];
+		default:
+			/*
+			 * Before this name or does not end with
+			 * 172.in-addr.arpa.
+			 */
+			if (order < 0 || nlabels < 4) {
+				return result;
+			}
+		}
+	}
+
+	return result;
+}
 
 bool
 dns_name_isrfc1918(const dns_name_t *name) {
-	size_t i;
-
-	for (i = 0; i < (sizeof(rfc1918names) / sizeof(*rfc1918names)); i++) {
-		if (dns_name_issubdomain(name, &rfc1918names[i])) {
-			return true;
-		}
-	}
-	return false;
+	/*
+	 * Is 'name' in an RFC1918 reverse zone?
+	 *
+	 * Quick prefix check filters out most names during startup.
+	 */
+	dns_name_t which = dns_name_whichrfc1918(name);
+	return !dns_name_isempty(&which);
 }
 
 static unsigned char ip6fc[] = "\001c\001f\003ip6\004ARPA";
