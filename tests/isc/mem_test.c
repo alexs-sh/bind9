@@ -298,29 +298,19 @@ ISC_RUN_TEST_IMPL(isc_mem_overmem) {
 
 	isc_mem_setwater(mctx, 1024, 512);
 
-	/* inuse < lo_water */
+	/* inuse <= lo_water is always false */
 	void *data1 = isc_mem_allocate(mctx, 256);
 	assert_false(isc_mem_isovermem(mctx));
 
-	/* lo_water < inuse < hi_water */
-	void *data2 = isc_mem_allocate(mctx, 512);
-	assert_false(isc_mem_isovermem(mctx));
-
-	/* hi_water < inuse */
-	void *data3 = isc_mem_allocate(mctx, 512);
+	/* inuse > hi_water is always true */
+	void *data2 = isc_mem_allocate(mctx, 1024);
 	assert_true(isc_mem_isovermem(mctx));
 
-	/* lo_water < inuse < hi_water */
+	/* Back below lo_water is always false */
 	isc_mem_free(mctx, data2);
-	assert_true(isc_mem_isovermem(mctx));
-
-	/* inuse < lo_water */
-	isc_mem_free(mctx, data3);
 	assert_false(isc_mem_isovermem(mctx));
 
-	/* inuse == 0 */
 	isc_mem_free(mctx, data1);
-	assert_false(isc_mem_isovermem(mctx));
 
 	isc_mem_detach(&mctx);
 }

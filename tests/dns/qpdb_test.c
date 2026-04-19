@@ -140,21 +140,18 @@ ISC_LOOP_TEST_IMPL(overmempurge_bigrdata) {
 	isc_mem_setwater(mctx, hiwater, lowater);
 
 	/*
-	 * Add cache entries with minimum size of data until 'overmem'
-	 * condition is triggered.
-	 * This should eventually happen, but we also limit the number of
-	 * iteration to avoid an infinite loop in case something gets wrong.
+	 * Add a number of small-data entries sufficient to push the context
+	 * above the hi_water mark.
 	 */
-	for (i = 0; !isc_mem_isovermem(mctx) && i < (maxcache / 10); i++) {
+	for (i = 0; i < (maxcache / 10); i++) {
 		overmempurge_addrdataset(db, now, i, 50053, 0, false);
 	}
-	assert_true(isc_mem_isovermem(mctx));
 
 	/*
 	 * Then try to add the same number of entries, each has very large data.
-	 * 'overmem purge' should keep the total cache size from exceeding
-	 * the 'hiwater' mark too much. So we should be able to assume the
-	 * cache size doesn't reach the "max".
+	 * Probabilistic LRU cleaning should keep the total cache size from
+	 * exceeding the 'hiwater' mark too much. So we should be able to
+	 * assume the cache size doesn't reach the "max".
 	 */
 	while (i-- > 0) {
 		overmempurge_addrdataset(db, now, i, 50054, 65535, false);
@@ -191,21 +188,18 @@ ISC_LOOP_TEST_IMPL(overmempurge_longname) {
 	isc_mem_setwater(mctx, hiwater, lowater);
 
 	/*
-	 * Add cache entries with minimum size of data until 'overmem'
-	 * condition is triggered.
-	 * This should eventually happen, but we also limit the number of
-	 * iteration to avoid an infinite loop in case something gets wrong.
+	 * Add a number of small-data entries sufficient to push the context
+	 * above the hi_water mark.
 	 */
-	for (i = 0; !isc_mem_isovermem(mctx) && i < (maxcache / 10); i++) {
+	for (i = 0; i < (maxcache / 10); i++) {
 		overmempurge_addrdataset(db, now, i, 50053, 0, false);
 	}
-	assert_true(isc_mem_isovermem(mctx));
 
 	/*
 	 * Then try to add the same number of entries, each has very long name.
-	 * 'overmem purge' should keep the total cache size from not exceeding
-	 * the 'hiwater' mark too much. So we should be able to assume the cache
-	 * size doesn't reach the "max".
+	 * Probabilistic LRU cleaning should keep the total cache size from
+	 * exceeding the 'hiwater' mark too much. So we should be able to
+	 * assume the cache size doesn't reach the "max".
 	 */
 	while (i-- > 0) {
 		overmempurge_addrdataset(db, now, i, 50054, 0, true);
