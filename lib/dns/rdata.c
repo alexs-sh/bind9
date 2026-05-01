@@ -52,285 +52,30 @@
 #include <dns/time.h>
 #include <dns/ttl.h>
 
-#define RETTOK(x)                                          \
-	do {                                               \
-		isc_result_t _r = (x);                     \
-		if (_r != ISC_R_SUCCESS) {                 \
-			isc_lex_ungettoken(lexer, &token); \
-			return (_r);                       \
-		}                                          \
-	} while (0)
+#include "rdata_helpers.h"
+#include "rdata_p.h"
 
-#define CHECKTOK(op)                                       \
-	do {                                               \
-		result = (op);                             \
-		if (result != ISC_R_SUCCESS) {             \
-			isc_lex_ungettoken(lexer, &token); \
-			goto cleanup;                      \
-		}                                          \
-	} while (0)
-
-#define DNS_AS_STR(t) ((t).value.as_textregion.base)
-
-#define ARGS_FROMTEXT                                           \
-	int rdclass, dns_rdatatype_t type, isc_lex_t *lexer,    \
-		const dns_name_t *origin, unsigned int options, \
-		isc_buffer_t *target, dns_rdatacallbacks_t *callbacks
-
-#define CALL_FROMTEXT rdclass, type, lexer, origin, options, target, callbacks
-
-#define ARGS_TOTEXT \
-	dns_rdata_t *rdata, dns_rdata_textctx_t *tctx, isc_buffer_t *target
-
-#define CALL_TOTEXT rdata, tctx, target
-
-#define ARGS_FROMWIRE                                            \
-	int rdclass, dns_rdatatype_t type, isc_buffer_t *source, \
-		dns_decompress_t dctx, isc_buffer_t *target
-
-#define CALL_FROMWIRE rdclass, type, source, dctx, target
-
-#define ARGS_TOWIRE \
-	dns_rdata_t *rdata, dns_compress_t *cctx, isc_buffer_t *target
-
-#define CALL_TOWIRE rdata, cctx, target
-
-#define ARGS_COMPARE const dns_rdata_t *rdata1, const dns_rdata_t *rdata2
-
-#define CALL_COMPARE rdata1, rdata2
-
-#define ARGS_FROMSTRUCT \
-	int rdclass, dns_rdatatype_t type, void *source, isc_buffer_t *target
-
-#define CALL_FROMSTRUCT rdclass, type, source, target
-
-#define ARGS_TOSTRUCT const dns_rdata_t *rdata, void *target, isc_mem_t *mctx
-
-#define CALL_TOSTRUCT rdata, target, mctx
-
-#define ARGS_FREESTRUCT void *source
-
-#define CALL_FREESTRUCT source
-
-#define ARGS_ADDLDATA                                \
-	dns_rdata_t *rdata, const dns_name_t *owner, \
-		dns_additionaldatafunc_t add, void *arg
-
-#define CALL_ADDLDATA rdata, owner, add, arg
-
-#define ARGS_DIGEST dns_rdata_t *rdata, dns_digestfunc_t digest, void *arg
-
-#define CALL_DIGEST rdata, digest, arg
-
-#define ARGS_CHECKOWNER                                   \
-	const dns_name_t *name, dns_rdataclass_t rdclass, \
-		dns_rdatatype_t type, bool wildcard
-
-#define CALL_CHECKOWNER name, rdclass, type, wildcard
-
-#define ARGS_CHECKNAMES \
-	dns_rdata_t *rdata, const dns_name_t *owner, dns_name_t *bad
-
-#define CALL_CHECKNAMES rdata, owner, bad
-
-/*%
- * Context structure for the totext_ functions.
- * Contains formatting options for rdata-to-text
- * conversion.
+/*
+ * ARGS_*, CALL_*, RETTOK, CHECKTOK, DNS_AS_STR macros and helper
+ * function declarations are provided by rdata_helpers.h.
+ *
+ * dns_rdata_textctx_t is defined in rdata_p.h.
  */
-typedef struct dns_rdata_textctx {
-	const dns_name_t *origin;      /*%< Current origin, or NULL. */
-	dns_masterstyle_flags_t flags; /*%< DNS_STYLEFLAG_*  */
-	unsigned int width;	       /*%< Width of rdata column. */
-	const char *linebreak;	       /*%< Line break string. */
-} dns_rdata_textctx_t;
-
-static isc_result_t
-txt_totext(isc_region_t *source, bool quote, isc_buffer_t *target);
-
-static isc_result_t
-txt_fromtext(isc_textregion_t *source, isc_buffer_t *target);
-
-static isc_result_t
-txt_fromwire(isc_buffer_t *source, isc_buffer_t *target);
-
-static isc_result_t
-commatxt_fromtext(isc_textregion_t *source, bool comma, isc_buffer_t *target);
-
-static isc_result_t
-commatxt_totext(isc_region_t *source, bool quote, bool comma,
-		isc_buffer_t *target);
-
-static isc_result_t
-multitxt_totext(isc_region_t *source, isc_buffer_t *target);
-
-static isc_result_t
-multitxt_fromtext(isc_textregion_t *source, isc_buffer_t *target);
-
-static bool
-name_prefix(dns_name_t *name, const dns_name_t *origin, dns_name_t *target);
-
-static unsigned int
-name_length(const dns_name_t *name);
-
-static isc_result_t
-str_totext(const char *source, isc_buffer_t *target);
-
-static isc_result_t
-inet_totext(int af, uint32_t flags, isc_region_t *src, isc_buffer_t *target);
-
-static bool
-buffer_empty(isc_buffer_t *source);
-
-static void
-buffer_fromregion(isc_buffer_t *buffer, isc_region_t *region);
-
-static isc_result_t
-uint32_tobuffer(uint32_t, isc_buffer_t *target);
-
-static isc_result_t
-uint16_tobuffer(uint32_t, isc_buffer_t *target);
-
-static isc_result_t
-uint8_tobuffer(uint32_t, isc_buffer_t *target);
-
-static isc_result_t
-name_tobuffer(const dns_name_t *name, isc_buffer_t *target);
-
-static uint32_t
-uint32_fromregion(isc_region_t *region);
-
-static uint16_t
-uint16_fromregion(isc_region_t *region);
-
-static uint8_t
-uint8_fromregion(isc_region_t *region);
-
-static uint8_t
-uint8_consume_fromregion(isc_region_t *region);
-
-static isc_result_t
-mem_tobuffer(isc_buffer_t *target, void *base, unsigned int length);
-
-static int
-hexvalue(char value);
-
-static int
-decvalue(char value);
-
-static void
-default_fromtext_callback(dns_rdatacallbacks_t *callbacks, const char *, ...)
-	ISC_FORMAT_PRINTF(2, 3);
-
-static void
-fromtext_error(void (*callback)(dns_rdatacallbacks_t *, const char *, ...),
-	       dns_rdatacallbacks_t *callbacks, const char *name,
-	       unsigned long line, isc_token_t *token, isc_result_t result);
-
-static void
-fromtext_warneof(isc_lex_t *lexer, dns_rdatacallbacks_t *callbacks);
 
 static isc_result_t
 rdata_totext(dns_rdata_t *rdata, dns_rdata_textctx_t *tctx,
 	     isc_buffer_t *target);
 
-static void
-warn_badname(const dns_name_t *name, isc_lex_t *lexer,
-	     dns_rdatacallbacks_t *callbacks);
-
-static void
-warn_badmx(isc_token_t *token, isc_lex_t *lexer,
-	   dns_rdatacallbacks_t *callbacks);
-
-static uint16_t
-uint16_consume_fromregion(isc_region_t *region);
-
-static isc_result_t
-unknown_totext(dns_rdata_t *rdata, dns_rdata_textctx_t *tctx,
-	       isc_buffer_t *target);
-
-static isc_result_t generic_fromtext_key(ARGS_FROMTEXT);
-
-static isc_result_t generic_totext_key(ARGS_TOTEXT);
-
-static isc_result_t generic_fromwire_key(ARGS_FROMWIRE);
-
-static isc_result_t generic_fromstruct_key(ARGS_FROMSTRUCT);
-
-static isc_result_t generic_tostruct_key(ARGS_TOSTRUCT);
-
-static void generic_freestruct_key(ARGS_FREESTRUCT);
-
-static isc_result_t generic_fromtext_txt(ARGS_FROMTEXT);
-
-static isc_result_t generic_totext_txt(ARGS_TOTEXT);
-
-static isc_result_t generic_fromwire_txt(ARGS_FROMWIRE);
-
-static isc_result_t generic_fromstruct_txt(ARGS_FROMSTRUCT);
-
-static isc_result_t generic_tostruct_txt(ARGS_TOSTRUCT);
-
-static void generic_freestruct_txt(ARGS_FREESTRUCT);
-
-static isc_result_t
-generic_txt_first(dns_rdata_txt_t *txt);
-
-static isc_result_t
-generic_txt_next(dns_rdata_txt_t *txt);
-
-static isc_result_t
-generic_txt_current(dns_rdata_txt_t *txt, dns_rdata_txt_string_t *string);
-
-static isc_result_t generic_totext_ds(ARGS_TOTEXT);
-
-static isc_result_t generic_tostruct_ds(ARGS_TOSTRUCT);
-
-static isc_result_t generic_fromtext_ds(ARGS_FROMTEXT);
-
-static isc_result_t generic_fromwire_ds(ARGS_FROMWIRE);
-
-static isc_result_t generic_fromstruct_ds(ARGS_FROMSTRUCT);
-
-static isc_result_t generic_fromtext_tlsa(ARGS_FROMTEXT);
-
-static isc_result_t generic_totext_tlsa(ARGS_TOTEXT);
-
-static isc_result_t generic_fromwire_tlsa(ARGS_FROMWIRE);
-
-static isc_result_t generic_fromstruct_tlsa(ARGS_FROMSTRUCT);
-
-static isc_result_t generic_tostruct_tlsa(ARGS_TOSTRUCT);
-
-static void generic_freestruct_tlsa(ARGS_FREESTRUCT);
-
-static isc_result_t generic_fromtext_in_svcb(ARGS_FROMTEXT);
-static isc_result_t generic_totext_in_svcb(ARGS_TOTEXT);
-static isc_result_t generic_fromwire_in_svcb(ARGS_FROMWIRE);
-static isc_result_t generic_towire_in_svcb(ARGS_TOWIRE);
-static isc_result_t generic_fromstruct_in_svcb(ARGS_FROMSTRUCT);
-static isc_result_t generic_tostruct_in_svcb(ARGS_TOSTRUCT);
-static void generic_freestruct_in_svcb(ARGS_FREESTRUCT);
-static isc_result_t generic_additionaldata_in_svcb(ARGS_ADDLDATA);
-static bool generic_checknames_in_svcb(ARGS_CHECKNAMES);
-static isc_result_t
-generic_rdata_in_svcb_first(dns_rdata_in_svcb_t *);
-static isc_result_t
-generic_rdata_in_svcb_next(dns_rdata_in_svcb_t *);
-static void
-generic_rdata_in_svcb_current(dns_rdata_in_svcb_t *, isc_region_t *);
-
-/*% INT16 Size */
-#define NS_INT16SZ 2
-/*% IPv6 Address Size */
-#define NS_LOCATORSZ 8
+/*
+ * Shared generic_* function declarations are in rdata_helpers.h.
+ */
 
 /*
  * Active Directory gc._msdcs.<forest> prefix.
  */
-static unsigned char gc_msdcs_data[] = "\002gc\006_msdcs";
+unsigned char gc_msdcs_data[] = "\002gc\006_msdcs";
 
-static dns_name_t const gc_msdcs = DNS_NAME_INITNONABSOLUTE(gc_msdcs_data);
+dns_name_t const gc_msdcs = DNS_NAME_INITNONABSOLUTE(gc_msdcs_data);
 
 /*%
  *	convert presentation level address to network order binary form.
@@ -339,7 +84,7 @@ static dns_name_t const gc_msdcs = DNS_NAME_INITNONABSOLUTE(gc_msdcs_data);
  * \note
  *	(1) does not touch `dst' unless it's returning 1.
  */
-static int
+int
 locator_pton(const char *src, unsigned char *dst) {
 	unsigned char tmp[NS_LOCATORSZ];
 	unsigned char *tp = tmp, *endp;
@@ -389,7 +134,7 @@ locator_pton(const char *src, unsigned char *dst) {
 	return 1;
 }
 
-static void
+void
 name_duporclone(const dns_name_t *source, isc_mem_t *mctx, dns_name_t *target) {
 	if (mctx != NULL) {
 		dns_name_dup(source, mctx, target);
@@ -398,7 +143,7 @@ name_duporclone(const dns_name_t *source, isc_mem_t *mctx, dns_name_t *target) {
 	}
 }
 
-static void *
+void *
 mem_maybedup(isc_mem_t *mctx, void *source, size_t length) {
 	void *copy = NULL;
 
@@ -414,7 +159,7 @@ mem_maybedup(isc_mem_t *mctx, void *source, size_t length) {
 	return copy;
 }
 
-static isc_result_t
+isc_result_t
 typemap_fromtext(isc_lex_t *lexer, isc_buffer_t *target, bool allow_empty) {
 	isc_token_t token;
 	unsigned char bm[8 * 1024]; /* 64k bits */
@@ -482,7 +227,7 @@ typemap_fromtext(isc_lex_t *lexer, isc_buffer_t *target, bool allow_empty) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 typemap_totext(isc_region_t *sr, dns_rdata_textctx_t *tctx,
 	       isc_buffer_t *target) {
 	unsigned int i, j, k;
@@ -529,7 +274,7 @@ typemap_totext(isc_region_t *sr, dns_rdata_textctx_t *tctx,
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 typemap_test(isc_region_t *sr, bool allow_empty) {
 	unsigned int window, lastwindow = 0;
 	unsigned int len;
@@ -582,7 +327,7 @@ typemap_test(isc_region_t *sr, bool allow_empty) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 check_private(isc_buffer_t *source, dns_secalg_t alg) {
 	isc_region_t sr;
 	if (alg == DNS_KEYALG_PRIVATEDNS) {
@@ -620,7 +365,7 @@ check_private(isc_buffer_t *source, dns_secalg_t alg) {
 /*
  * A relative URI template that has a "dns" variable.
  */
-static bool
+bool
 validate_dohpath(isc_region_t *region) {
 	const unsigned char *p;
 	const unsigned char *v = NULL;
@@ -787,8 +532,6 @@ validate_dohpath(isc_region_t *region) {
 	return state == path && dns;
 }
 
-#include "code.h"
-
 #define META	 0x0001
 #define RESERVED 0x0002
 
@@ -850,8 +593,7 @@ dns_rdata_clone(const dns_rdata_t *src, dns_rdata_t *target) {
 
 int
 dns_rdata_compare(const dns_rdata_t *rdata1, const dns_rdata_t *rdata2) {
-	int result = 0;
-	bool use_default = false;
+	const dns_rdata_typedesc_t *td;
 
 	REQUIRE(rdata1 != NULL);
 	REQUIRE(rdata2 != NULL);
@@ -868,23 +610,25 @@ dns_rdata_compare(const dns_rdata_t *rdata1, const dns_rdata_t *rdata2) {
 		return rdata1->type < rdata2->type ? -1 : 1;
 	}
 
-	COMPARESWITCH
+	td = dns__rdata_typedesc_lookup(rdata1->rdclass, rdata1->type);
+	if (td != NULL && td->methods != NULL && td->methods->compare != NULL) {
+		return td->methods->compare(rdata1, rdata2);
+	}
 
-	if (use_default) {
+	/* Default: binary compare */
+	{
 		isc_region_t r1;
 		isc_region_t r2;
 
 		dns_rdata_toregion(rdata1, &r1);
 		dns_rdata_toregion(rdata2, &r2);
-		result = isc_region_compare(&r1, &r2);
+		return isc_region_compare(&r1, &r2);
 	}
-	return result;
 }
 
 int
 dns_rdata_casecompare(const dns_rdata_t *rdata1, const dns_rdata_t *rdata2) {
-	int result = 0;
-	bool use_default = false;
+	const dns_rdata_typedesc_t *td;
 
 	REQUIRE(rdata1 != NULL);
 	REQUIRE(rdata2 != NULL);
@@ -901,17 +645,22 @@ dns_rdata_casecompare(const dns_rdata_t *rdata1, const dns_rdata_t *rdata2) {
 		return rdata1->type < rdata2->type ? -1 : 1;
 	}
 
-	CASECOMPARESWITCH
+	td = dns__rdata_typedesc_lookup(rdata1->rdclass, rdata1->type);
+	if (td != NULL && td->methods != NULL &&
+	    td->methods->casecompare != NULL)
+	{
+		return td->methods->casecompare(rdata1, rdata2);
+	}
 
-	if (use_default) {
+	/* Default: binary compare */
+	{
 		isc_region_t r1;
 		isc_region_t r2;
 
 		dns_rdata_toregion(rdata1, &r1);
 		dns_rdata_toregion(rdata2, &r2);
-		result = isc_region_compare(&r1, &r2);
+		return isc_region_compare(&r1, &r2);
 	}
-	return result;
 }
 
 /***
@@ -948,11 +697,11 @@ isc_result_t
 dns_rdata_fromwire(dns_rdata_t *rdata, dns_rdataclass_t rdclass,
 		   dns_rdatatype_t type, isc_buffer_t *source,
 		   dns_decompress_t dctx, isc_buffer_t *target) {
-	isc_result_t result = ISC_R_NOTIMPLEMENTED;
+	isc_result_t result;
 	isc_region_t region;
 	isc_buffer_t ss;
 	isc_buffer_t st;
-	bool use_default = false;
+	const dns_rdata_typedesc_t *td;
 	uint32_t activelength;
 	unsigned int length;
 
@@ -973,9 +722,13 @@ dns_rdata_fromwire(dns_rdata_t *rdata, dns_rdataclass_t rdclass,
 	activelength = isc_buffer_activelength(source);
 	INSIST(activelength < 65536);
 
-	FROMWIRESWITCH
-
-	if (use_default) {
+	td = dns__rdata_typedesc_lookup(rdclass, type);
+	if (td != NULL && td->methods != NULL && td->methods->fromwire != NULL)
+	{
+		result = td->methods->fromwire(rdclass, type, source, dctx,
+					       target);
+	} else {
+		/* Default: binary copy */
 		if (activelength > isc_buffer_availablelength(target)) {
 			result = ISC_R_NOSPACE;
 		} else {
@@ -1018,10 +771,9 @@ dns_rdata_fromwire(dns_rdata_t *rdata, dns_rdataclass_t rdclass,
 isc_result_t
 dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 		 isc_buffer_t *target) {
-	isc_result_t result = ISC_R_NOTIMPLEMENTED;
-	bool use_default = false;
-	isc_region_t tr;
+	isc_result_t result;
 	isc_buffer_t st;
+	const dns_rdata_typedesc_t *td;
 
 	REQUIRE(rdata != NULL);
 	REQUIRE(DNS_RDATA_VALIDFLAGS(rdata));
@@ -1036,9 +788,13 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 
 	st = *target;
 
-	TOWIRESWITCH
+	td = dns__rdata_typedesc_lookup(rdata->rdclass, rdata->type);
+	if (td != NULL && td->methods != NULL && td->methods->towire != NULL) {
+		result = td->methods->towire(rdata, cctx, target);
+	} else {
+		/* Default: binary copy */
+		isc_region_t tr;
 
-	if (use_default) {
 		isc_buffer_availableregion(target, &tr);
 		if (tr.length < rdata->length) {
 			return ISC_R_NOSPACE;
@@ -1047,6 +803,7 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 		isc_buffer_add(target, rdata->length);
 		return ISC_R_SUCCESS;
 	}
+
 	if (result != ISC_R_SUCCESS) {
 		*target = st;
 		dns_compress_rollback(cctx, target->used);
@@ -1189,7 +946,18 @@ dns_rdata_fromtext(dns_rdata_t *rdata, dns_rdataclass_t rdclass,
 	}
 
 	if (!unknown) {
-		FROMTEXTSWITCH
+		const dns_rdata_typedesc_t *td;
+
+		td = dns__rdata_typedesc_lookup(rdclass, type);
+		if (td != NULL && td->methods != NULL &&
+		    td->methods->fromtext != NULL)
+		{
+			result = td->methods->fromtext(rdclass, type, lexer,
+						       origin, options, target,
+						       callbacks);
+		} else {
+			result = DNS_R_UNKNOWN;
+		}
 
 		/*
 		 * Consume to end of line / file.
@@ -1249,7 +1017,7 @@ dns_rdata_fromtext(dns_rdata_t *rdata, dns_rdataclass_t rdclass,
 	return result;
 }
 
-static isc_result_t
+isc_result_t
 unknown_totext(dns_rdata_t *rdata, dns_rdata_textctx_t *tctx,
 	       isc_buffer_t *target) {
 	isc_result_t result = ISC_R_SUCCESS;
@@ -1290,7 +1058,6 @@ static isc_result_t
 rdata_totext(dns_rdata_t *rdata, dns_rdata_textctx_t *tctx,
 	     isc_buffer_t *target) {
 	isc_result_t result = ISC_R_NOTIMPLEMENTED;
-	bool use_default = false;
 	unsigned int cur;
 
 	REQUIRE(rdata != NULL);
@@ -1310,16 +1077,24 @@ rdata_totext(dns_rdata_t *rdata, dns_rdata_textctx_t *tctx,
 
 	cur = isc_buffer_usedlength(target);
 
-	TOTEXTSWITCH
+	{
+		const dns_rdata_typedesc_t *td;
 
-	if (use_default || (result == ISC_R_NOTIMPLEMENTED)) {
+		td = dns__rdata_typedesc_lookup(rdata->rdclass, rdata->type);
+		if (td != NULL && td->methods != NULL &&
+		    td->methods->totext != NULL)
+		{
+			result = td->methods->totext(rdata, tctx, target);
+		}
+	}
+
+	if (result == ISC_R_NOTIMPLEMENTED) {
 		unsigned int u = isc_buffer_usedlength(target);
 
 		INSIST(u >= cur);
 		isc_buffer_subtract(target, u - cur);
 		result = unknown_totext(rdata, tctx, target);
 	}
-
 	return result;
 }
 
@@ -1377,7 +1152,7 @@ dns_rdata_fromstruct(dns_rdata_t *rdata, dns_rdataclass_t rdclass,
 	isc_result_t result = ISC_R_NOTIMPLEMENTED;
 	isc_buffer_t st;
 	isc_region_t region;
-	bool use_default = false;
+	const dns_rdata_typedesc_t *td;
 	unsigned int length;
 
 	REQUIRE(source != NULL);
@@ -1388,10 +1163,11 @@ dns_rdata_fromstruct(dns_rdata_t *rdata, dns_rdataclass_t rdclass,
 
 	st = *target;
 
-	FROMSTRUCTSWITCH
-
-	if (use_default) {
-		(void)NULL;
+	td = dns__rdata_typedesc_lookup(rdclass, type);
+	if (td != NULL && td->methods != NULL &&
+	    td->methods->fromstruct != NULL)
+	{
+		result = td->methods->fromstruct(rdclass, type, source, target);
 	}
 
 	length = isc_buffer_usedlength(target) - isc_buffer_usedlength(&st);
@@ -1412,35 +1188,40 @@ dns_rdata_fromstruct(dns_rdata_t *rdata, dns_rdataclass_t rdclass,
 
 isc_result_t
 dns_rdata_tostruct(const dns_rdata_t *rdata, void *target, isc_mem_t *mctx) {
-	isc_result_t result = ISC_R_NOTIMPLEMENTED;
-	bool use_default = false;
+	const dns_rdata_typedesc_t *td;
 
 	REQUIRE(rdata != NULL);
 	REQUIRE(DNS_RDATA_VALIDFLAGS(rdata));
 	REQUIRE((rdata->flags & DNS_RDATA_UPDATE) == 0);
 
-	TOSTRUCTSWITCH
-
-	if (use_default) {
-		(void)NULL;
+	td = dns__rdata_typedesc_lookup(rdata->rdclass, rdata->type);
+	if (td != NULL && td->methods != NULL && td->methods->tostruct != NULL)
+	{
+		return td->methods->tostruct(rdata, target, mctx);
 	}
 
-	return result;
+	return ISC_R_NOTIMPLEMENTED;
 }
 
 void
 dns_rdata_freestruct(void *source) {
 	dns_rdatacommon_t *common = source;
+	const dns_rdata_typedesc_t *td;
+
 	REQUIRE(common != NULL);
 
-	FREESTRUCTSWITCH
+	td = dns__rdata_typedesc_lookup(common->rdclass, common->rdtype);
+	if (td != NULL && td->methods != NULL &&
+	    td->methods->freestruct != NULL)
+	{
+		td->methods->freestruct(source);
+	}
 }
 
 isc_result_t
 dns_rdata_additionaldata(dns_rdata_t *rdata, const dns_name_t *owner,
 			 dns_additionaldatafunc_t add, void *arg) {
-	isc_result_t result = ISC_R_NOTIMPLEMENTED;
-	bool use_default = false;
+	const dns_rdata_typedesc_t *td;
 
 	/*
 	 * Call 'add' for each name and type from 'rdata' which is subject to
@@ -1451,21 +1232,20 @@ dns_rdata_additionaldata(dns_rdata_t *rdata, const dns_name_t *owner,
 	REQUIRE(add != NULL);
 	REQUIRE(DNS_RDATA_VALIDFLAGS(rdata));
 
-	ADDITIONALDATASWITCH
-
-	/* No additional processing for unknown types */
-	if (use_default) {
-		result = ISC_R_SUCCESS;
+	td = dns__rdata_typedesc_lookup(rdata->rdclass, rdata->type);
+	if (td != NULL && td->methods != NULL &&
+	    td->methods->additionaldata != NULL)
+	{
+		return td->methods->additionaldata(rdata, owner, add, arg);
 	}
 
-	return result;
+	/* No additional processing for unknown types */
+	return ISC_R_SUCCESS;
 }
 
 isc_result_t
 dns_rdata_digest(dns_rdata_t *rdata, dns_digestfunc_t digest, void *arg) {
-	isc_result_t result = ISC_R_NOTIMPLEMENTED;
-	bool use_default = false;
-	isc_region_t r;
+	const dns_rdata_typedesc_t *td;
 
 	/*
 	 * Send 'rdata' in DNSSEC canonical form to 'digest'.
@@ -1475,37 +1255,59 @@ dns_rdata_digest(dns_rdata_t *rdata, dns_digestfunc_t digest, void *arg) {
 	REQUIRE(digest != NULL);
 	REQUIRE(DNS_RDATA_VALIDFLAGS(rdata));
 
-	DIGESTSWITCH
-
-	if (use_default) {
-		dns_rdata_toregion(rdata, &r);
-		result = (digest)(arg, &r);
+	td = dns__rdata_typedesc_lookup(rdata->rdclass, rdata->type);
+	if (td != NULL && td->methods != NULL && td->methods->digest != NULL) {
+		return td->methods->digest(rdata, digest, arg);
 	}
 
-	return result;
+	/* Default: digest as opaque region */
+	{
+		isc_region_t r;
+
+		dns_rdata_toregion(rdata, &r);
+		return (digest)(arg, &r);
+	}
 }
 
 bool
 dns_rdata_checkowner(const dns_name_t *name, dns_rdataclass_t rdclass,
 		     dns_rdatatype_t type, bool wildcard) {
-	bool result;
+	const dns_rdata_typedesc_t *td;
 
-	CHECKOWNERSWITCH
-	return result;
+	td = dns__rdata_typedesc_lookup(rdclass, type);
+	if (td != NULL && td->methods != NULL &&
+	    td->methods->checkowner != NULL)
+	{
+		return td->methods->checkowner(name, rdclass, type, wildcard);
+	}
+
+	return true;
 }
 
 bool
 dns_rdata_checknames(dns_rdata_t *rdata, const dns_name_t *owner,
 		     dns_name_t *bad) {
-	bool result;
+	const dns_rdata_typedesc_t *td;
 
-	CHECKNAMESSWITCH
-	return result;
+	td = dns__rdata_typedesc_lookup(rdata->rdclass, rdata->type);
+	if (td != NULL && td->methods != NULL &&
+	    td->methods->checknames != NULL)
+	{
+		return td->methods->checknames(rdata, owner, bad);
+	}
+
+	return true;
 }
 
 unsigned int
 dns_rdatatype_attributes(dns_rdatatype_t type) {
-	RDATATYPE_ATTRIBUTE_SW
+	const dns_rdata_typedesc_t *td;
+
+	td = dns__rdata_typedesc_bytype(type);
+	if (td != NULL) {
+		return td->attributes;
+	}
+
 	if (type >= (dns_rdatatype_t)128 && type <= (dns_rdatatype_t)255) {
 		return DNS_RDATATYPEATTR_UNKNOWN | DNS_RDATATYPEATTR_META;
 	}
@@ -1514,9 +1316,7 @@ dns_rdatatype_attributes(dns_rdatatype_t type) {
 
 isc_result_t
 dns_rdatatype_fromtext(dns_rdatatype_t *typep, isc_textregion_t *source) {
-	unsigned int hash;
 	unsigned int n;
-	unsigned char a, b;
 
 	n = source->length;
 
@@ -1524,17 +1324,19 @@ dns_rdatatype_fromtext(dns_rdatatype_t *typep, isc_textregion_t *source) {
 		return DNS_R_UNKNOWN;
 	}
 
-	a = isc_ascii_tolower(source->base[0]);
-	b = isc_ascii_tolower(source->base[n - 1]);
+	{
+		const dns_rdata_typedesc_t *td;
 
-	hash = ((a + n) * b) % 256;
-
-	/*
-	 * This switch block is inlined via \#define, and will use "return"
-	 * to return a result to the caller if it is a valid (known)
-	 * rdatatype name.
-	 */
-	RDATATYPE_FROMTEXT_SW(hash, source->base, n, typep);
+		td = dns__rdata_typedesc_fromtext(source->base, n);
+		if (td != NULL) {
+			if ((td->attributes & DNS_RDATATYPEATTR_RESERVED) != 0)
+			{
+				return ISC_R_NOTIMPLEMENTED;
+			}
+			*typep = td->type;
+			return ISC_R_SUCCESS;
+		}
+	}
 
 	if (source->length > 4 && source->length < (4 + sizeof("65000")) &&
 	    strncasecmp("type", source->base, 4) == 0)
@@ -1561,7 +1363,16 @@ dns_rdatatype_fromtext(dns_rdatatype_t *typep, isc_textregion_t *source) {
 
 isc_result_t
 dns_rdatatype_totext(dns_rdatatype_t type, isc_buffer_t *target) {
-	RDATATYPE_TOTEXT_SW
+	const dns_rdata_typedesc_t *td;
+
+	td = dns__rdata_typedesc_bytype(type);
+	/*
+	 * KEYDATA (65533) is internal-only and must not
+	 * be displayed as a mnemonic (use TYPE65533).
+	 */
+	if (td != NULL && td->name != NULL && type != dns_rdatatype_keydata) {
+		return str_totext(td->name, target);
+	}
 
 	return dns_rdatatype_tounknowntext(type, target);
 }
@@ -1604,12 +1415,12 @@ dns_rdatatype_format(dns_rdatatype_t rdtype, char *array, unsigned int size) {
  * Private function.
  */
 
-static unsigned int
+unsigned int
 name_length(const dns_name_t *name) {
 	return name->length;
 }
 
-static isc_result_t
+isc_result_t
 commatxt_totext(isc_region_t *source, bool quote, bool comma,
 		isc_buffer_t *target) {
 	unsigned int tl;
@@ -1703,12 +1514,12 @@ commatxt_totext(isc_region_t *source, bool quote, bool comma,
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 txt_totext(isc_region_t *source, bool quote, isc_buffer_t *target) {
 	return commatxt_totext(source, quote, false, target);
 }
 
-static isc_result_t
+isc_result_t
 commatxt_fromtext(isc_textregion_t *source, bool comma, isc_buffer_t *target) {
 	isc_region_t tregion;
 	bool escape = false, comma_escape = false, seen_comma = false;
@@ -1828,12 +1639,12 @@ commatxt_fromtext(isc_textregion_t *source, bool comma, isc_buffer_t *target) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 txt_fromtext(isc_textregion_t *source, isc_buffer_t *target) {
 	return commatxt_fromtext(source, false, target);
 }
 
-static isc_result_t
+isc_result_t
 txt_fromwire(isc_buffer_t *source, isc_buffer_t *target) {
 	unsigned int n;
 	isc_region_t sregion;
@@ -1864,7 +1675,7 @@ txt_fromwire(isc_buffer_t *source, isc_buffer_t *target) {
 /*
  * Conversion of TXT-like rdata fields without length limits.
  */
-static isc_result_t
+isc_result_t
 multitxt_totext(isc_region_t *source, isc_buffer_t *target) {
 	unsigned int tl;
 	unsigned int n0, n;
@@ -1925,7 +1736,7 @@ multitxt_totext(isc_region_t *source, isc_buffer_t *target) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 multitxt_fromtext(isc_textregion_t *source, isc_buffer_t *target) {
 	isc_region_t tregion;
 	bool escape;
@@ -1993,7 +1804,7 @@ multitxt_fromtext(isc_textregion_t *source, isc_buffer_t *target) {
 	return ISC_R_SUCCESS;
 }
 
-static bool
+bool
 name_prefix(dns_name_t *name, const dns_name_t *origin, dns_name_t *target) {
 	int l1, l2;
 
@@ -2030,7 +1841,7 @@ return_false:
 	return false;
 }
 
-static isc_result_t
+isc_result_t
 str_totext(const char *source, isc_buffer_t *target) {
 	unsigned int l;
 	isc_region_t region;
@@ -2047,7 +1858,7 @@ str_totext(const char *source, isc_buffer_t *target) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 inet_totext(int af, uint32_t flags, isc_region_t *src, isc_buffer_t *target) {
 	char tmpbuf[64];
 
@@ -2079,19 +1890,19 @@ inet_totext(int af, uint32_t flags, isc_region_t *src, isc_buffer_t *target) {
 	return ISC_R_SUCCESS;
 }
 
-static bool
+bool
 buffer_empty(isc_buffer_t *source) {
 	return (source->current == source->active) ? true : false;
 }
 
-static void
+void
 buffer_fromregion(isc_buffer_t *buffer, isc_region_t *region) {
 	isc_buffer_init(buffer, region->base, region->length);
 	isc_buffer_add(buffer, region->length);
 	isc_buffer_setactive(buffer, region->length);
 }
 
-static isc_result_t
+isc_result_t
 uint32_tobuffer(uint32_t value, isc_buffer_t *target) {
 	isc_region_t region;
 
@@ -2103,7 +1914,7 @@ uint32_tobuffer(uint32_t value, isc_buffer_t *target) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 uint16_tobuffer(uint32_t value, isc_buffer_t *target) {
 	isc_region_t region;
 
@@ -2118,7 +1929,7 @@ uint16_tobuffer(uint32_t value, isc_buffer_t *target) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 uint8_tobuffer(uint32_t value, isc_buffer_t *target) {
 	isc_region_t region;
 
@@ -2133,14 +1944,14 @@ uint8_tobuffer(uint32_t value, isc_buffer_t *target) {
 	return ISC_R_SUCCESS;
 }
 
-static isc_result_t
+isc_result_t
 name_tobuffer(const dns_name_t *name, isc_buffer_t *target) {
 	isc_region_t r;
 	dns_name_toregion(name, &r);
 	return isc_buffer_copyregion(target, &r);
 }
 
-static uint32_t
+uint32_t
 uint32_fromregion(isc_region_t *region) {
 	uint32_t value;
 
@@ -2152,7 +1963,7 @@ uint32_fromregion(isc_region_t *region) {
 	return value;
 }
 
-static uint16_t
+uint16_t
 uint16_consume_fromregion(isc_region_t *region) {
 	uint16_t r = uint16_fromregion(region);
 
@@ -2160,21 +1971,21 @@ uint16_consume_fromregion(isc_region_t *region) {
 	return r;
 }
 
-static uint16_t
+uint16_t
 uint16_fromregion(isc_region_t *region) {
 	REQUIRE(region->length >= 2);
 
 	return (region->base[0] << 8) | region->base[1];
 }
 
-static uint8_t
+uint8_t
 uint8_fromregion(isc_region_t *region) {
 	REQUIRE(region->length >= 1);
 
 	return region->base[0];
 }
 
-static uint8_t
+uint8_t
 uint8_consume_fromregion(isc_region_t *region) {
 	uint8_t r = uint8_fromregion(region);
 
@@ -2182,7 +1993,7 @@ uint8_consume_fromregion(isc_region_t *region) {
 	return r;
 }
 
-static isc_result_t
+isc_result_t
 mem_tobuffer(isc_buffer_t *target, void *base, unsigned int length) {
 	isc_region_t tr;
 
@@ -2201,7 +2012,7 @@ mem_tobuffer(isc_buffer_t *target, void *base, unsigned int length) {
 	return ISC_R_SUCCESS;
 }
 
-static int
+int
 hexvalue(char value) {
 	int hexval = isc_hex_char(value);
 	if (hexval == 0) {
@@ -2211,7 +2022,7 @@ hexvalue(char value) {
 	}
 }
 
-static int
+int
 decvalue(char value) {
 	if (isdigit((unsigned char)value)) {
 		return value - '0';
@@ -2220,7 +2031,7 @@ decvalue(char value) {
 	}
 }
 
-static void
+void
 default_fromtext_callback(dns_rdatacallbacks_t *callbacks, const char *fmt,
 			  ...) {
 	va_list ap;
@@ -2233,7 +2044,7 @@ default_fromtext_callback(dns_rdatacallbacks_t *callbacks, const char *fmt,
 	fprintf(stderr, "\n");
 }
 
-static void
+void
 fromtext_warneof(isc_lex_t *lexer, dns_rdatacallbacks_t *callbacks) {
 	if (isc_lex_isfile(lexer) && callbacks != NULL) {
 		const char *name = isc_lex_getsourcename(lexer);
@@ -2246,7 +2057,7 @@ fromtext_warneof(isc_lex_t *lexer, dns_rdatacallbacks_t *callbacks) {
 	}
 }
 
-static void
+void
 warn_badmx(isc_token_t *token, isc_lex_t *lexer,
 	   dns_rdatacallbacks_t *callbacks) {
 	const char *file;
@@ -2261,7 +2072,7 @@ warn_badmx(isc_token_t *token, isc_lex_t *lexer,
 	}
 }
 
-static void
+void
 warn_badname(const dns_name_t *name, isc_lex_t *lexer,
 	     dns_rdatacallbacks_t *callbacks) {
 	const char *file;
@@ -2278,7 +2089,7 @@ warn_badname(const dns_name_t *name, isc_lex_t *lexer,
 	}
 }
 
-static void
+void
 fromtext_error(void (*callback)(dns_rdatacallbacks_t *, const char *, ...),
 	       dns_rdatacallbacks_t *callbacks, const char *name,
 	       unsigned long line, isc_token_t *token, isc_result_t result) {
@@ -2325,10 +2136,15 @@ fromtext_error(void (*callback)(dns_rdatacallbacks_t *, const char *, ...),
 
 dns_rdatatype_t
 dns_rdata_covers(dns_rdata_t *rdata) {
-	if (rdata->type == dns_rdatatype_rrsig) {
-		return covers_rrsig(rdata);
+	if (rdata->type == dns_rdatatype_rrsig ||
+	    rdata->type == dns_rdatatype_sig)
+	{
+		isc_region_t r;
+
+		dns_rdata_toregion(rdata, &r);
+		return uint16_fromregion(&r);
 	}
-	return covers_sig(rdata);
+	return dns_rdatatype_none;
 }
 
 void
