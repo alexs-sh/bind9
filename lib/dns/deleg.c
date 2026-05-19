@@ -885,7 +885,6 @@ dns_delegset_fromnsrdataset(isc_mem_t *mctx, dns_rdataset_t *rdataset,
 		.references = ISC_REFCOUNT_INITIALIZER(1),
 		.delegs = ISC_LIST_INITIALIZER,
 		.expires = rdataset->ttl + isc_stdtime_now(),
-		.staticstub = rdataset->attributes.staticstub
 	};
 
 	deleg = isc_mem_get(delegset->mctx, sizeof(*deleg));
