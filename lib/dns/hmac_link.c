@@ -219,7 +219,7 @@ hmac_verify(const dst_context_t *dctx, const isc_region_t *sig) {
 		return DST_R_OPENSSLFAILURE;
 	}
 
-	if (sig->length > isc_buffer_usedlength(&hmac)) {
+	if (sig->length != isc_buffer_usedlength(&hmac)) {
 		return DST_R_VERIFYFAILURE;
 	}
 
