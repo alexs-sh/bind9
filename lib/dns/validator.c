@@ -840,7 +840,6 @@ validator_callback_cname(void *arg) {
 				    VALATTR_MAXVALIDATIONFAILS);
 		break;
 	case DNS_R_BROKENCHAIN:
-		result = DNS_R_BROKENCHAIN;
 		break;
 	default:
 		expire_rdatasets(val);
@@ -867,8 +866,7 @@ validator_callback_nsec(void *arg) {
 	dns_validator_t *subvalidator = (dns_validator_t *)arg;
 	dns_validator_t *val = subvalidator->parent;
 	dns_rdataset_t *rdataset = subvalidator->rdataset;
-	isc_result_t result;
-	isc_result_t eresult = subvalidator->result;
+	isc_result_t result = subvalidator->result;
 	bool exists, data;
 
 	val->subvalidator = NULL;
@@ -878,7 +876,13 @@ validator_callback_nsec(void *arg) {
 	}
 
 	validator_log(val, ISC_LOG_DEBUG(3), "in validator_callback_nsec");
-	if (eresult == ISC_R_SUCCESS) {
+	if (result != ISC_R_SUCCESS) {
+		validator_log(val, ISC_LOG_DEBUG(3),
+			      "validator_callback_nsec: got %s",
+			      isc_result_totext(result));
+	}
+	switch (result) {
+	case ISC_R_SUCCESS: {
 		dns_name_t **proofs = val->proofs;
 		dns_name_t *wild = dns_fixedname_name(&val->wild);
 
@@ -930,22 +934,21 @@ validator_callback_nsec(void *arg) {
 		}
 
 		result = validate_nx(val, true);
-	} else {
-		validator_log(val, ISC_LOG_DEBUG(3),
-			      "validator_callback_nsec: got %s",
-			      isc_result_totext(eresult));
-		switch (eresult) {
-		case ISC_R_CANCELED:
-		case ISC_R_SHUTTINGDOWN:
-			result = eresult;
-			break;
-		case DNS_R_BROKENCHAIN:
-			val->authfail++;
-			FALLTHROUGH;
-		default:
-			result = validate_nx(val, true);
-			break;
-		}
+		break;
+	}
+	case ISC_R_CANCELED:	 /* Validation was canceled */
+	case ISC_R_SHUTTINGDOWN: /* Server shutting down */
+	case ISC_R_QUOTA:	 /* Validation fails quota reached */
+		val->attributes |= subvalidator->attributes &
+				   (VALATTR_MAXVALIDATIONS |
+				    VALATTR_MAXVALIDATIONFAILS);
+		break;
+	case DNS_R_BROKENCHAIN:
+		val->authfail++;
+		FALLTHROUGH;
+	default:
+		result = validate_nx(val, true);
+		break;
 	}
 
 cleanup:
