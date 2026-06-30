@@ -1377,6 +1377,7 @@ static isc_result_t
 add_nm(dns_rpz_zones_t *rpzs, dns_name_t *trig_name, const nmdata_t *new_data) {
 	isc_result_t result;
 	nmdata_t *data = NULL;
+	nmdata_t *newdata = NULL;
 	dns_qp_t *qp = NULL;
 
 	dns_qpmulti_write(rpzs->table, &qp);
@@ -1384,9 +1385,9 @@ add_nm(dns_rpz_zones_t *rpzs, dns_name_t *trig_name, const nmdata_t *new_data) {
 				(void **)&data, NULL);
 	if (result != ISC_R_SUCCESS) {
 		INSIST(data == NULL);
-		data = new_nmdata(rpzs->mctx, trig_name, new_data);
-		result = dns_qp_insert(qp, data, 0);
-		nmdata_detach(&data);
+		newdata = new_nmdata(rpzs->mctx, trig_name, new_data);
+		result = dns_qp_insert(qp, newdata, 0);
+		nmdata_detach(&newdata);
 		goto done;
 	}
 
@@ -1401,11 +1402,23 @@ add_nm(dns_rpz_zones_t *rpzs, dns_name_t *trig_name, const nmdata_t *new_data) {
 		result = ISC_R_EXISTS;
 	}
 
-	/* copy in the bits from the new data */
-	data->set.qname |= new_data->set.qname;
-	data->set.ns |= new_data->set.ns;
-	data->wild.qname |= new_data->wild.qname;
-	data->wild.ns |= new_data->wild.ns;
+	/*
+	 * The summary database is read by concurrent clients through lockless
+	 * QP-trie snapshots (see dns_rpz_find_name()), so the leaf payloads must
+	 * not be modified in place.  Build a replacement node holding the merged
+	 * trigger bits and swap it into the trie copy-on-write; the old payload
+	 * is released once no snapshot references it.
+	 */
+	newdata = new_nmdata(rpzs->mctx, trig_name, data);
+	newdata->set.qname |= new_data->set.qname;
+	newdata->set.ns |= new_data->set.ns;
+	newdata->wild.qname |= new_data->wild.qname;
+	newdata->wild.ns |= new_data->wild.ns;
+
+	INSIST(dns_qp_deletename(qp, trig_name, DNS_DBNAMESPACE_NORMAL, NULL,
+				 NULL) == ISC_R_SUCCESS);
+	INSIST(dns_qp_insert(qp, newdata, 0) == ISC_R_SUCCESS);
+	nmdata_detach(&newdata);
 
 done:
 	dns_qp_compact(qp, DNS_QPGC_MAYBE);
@@ -2256,6 +2269,7 @@ del_name(dns_rpz_zone_t *rpz, dns_rpz_type_t rpz_type,
 	dns_name_t *trig_name = NULL;
 	dns_rpz_zones_t *rpzs = rpz->rpzs;
 	nmdata_t *data = NULL;
+	nmdata_t *newdata = NULL;
 	nmdata_t del_data;
 	dns_qp_t *qp = NULL;
 	bool exists;
@@ -2287,29 +2301,37 @@ del_name(dns_rpz_zone_t *rpz, dns_rpz_type_t rpz_type,
 	exists = (del_data.set.qname != 0 || del_data.set.ns != 0 ||
 		  del_data.wild.qname != 0 || del_data.wild.ns != 0);
 
-	data->set.qname &= ~del_data.set.qname;
-	data->set.ns &= ~del_data.set.ns;
-	data->wild.qname &= ~del_data.wild.qname;
-	data->wild.ns &= ~del_data.wild.ns;
+	/*
+	 * The summary database is read by concurrent clients through lockless
+	 * QP-trie snapshots (see dns_rpz_find_name()), so the leaf payloads must
+	 * not be modified in place.  Compute the remaining trigger bits in a
+	 * replacement node and either drop the leaf (when no triggers remain) or
+	 * swap it into the trie copy-on-write; the old payload is released once
+	 * no snapshot references it.
+	 */
+	newdata = new_nmdata(rpzs->mctx, trig_name, data);
+	newdata->set.qname &= ~del_data.set.qname;
+	newdata->set.ns &= ~del_data.set.ns;
+	newdata->wild.qname &= ~del_data.wild.qname;
+	newdata->wild.ns &= ~del_data.wild.ns;
 
-	if (data->set.qname == 0 && data->set.ns == 0 &&
-	    data->wild.qname == 0 && data->wild.ns == 0)
+	result = dns_qp_deletename(qp, trig_name, DNS_DBNAMESPACE_NORMAL, NULL,
+				   NULL);
+	if (result != ISC_R_SUCCESS) {
+		/*
+		 * bin/tests/system/rpz/tests.sh looks for "rpz.*failed".
+		 */
+		dns_name_format(src_name, namebuf, sizeof(namebuf));
+		isc_log_write(DNS_LOGCATEGORY_RPZ, DNS_LOGMODULE_RPZ,
+			      DNS_RPZ_ERROR_LEVEL,
+			      "rpz del_name(%s) node delete failed: %s",
+			      namebuf, isc_result_totext(result));
+	} else if (newdata->set.qname != 0 || newdata->set.ns != 0 ||
+		   newdata->wild.qname != 0 || newdata->wild.ns != 0)
 	{
-		result = dns_qp_deletename(qp, trig_name,
-					   DNS_DBNAMESPACE_NORMAL, NULL, NULL);
-		if (result != ISC_R_SUCCESS) {
-			/*
-			 * bin/tests/system/rpz/tests.sh looks for
-			 * "rpz.*failed".
-			 */
-			dns_name_format(src_name, namebuf, sizeof(namebuf));
-			isc_log_write(DNS_LOGCATEGORY_RPZ, DNS_LOGMODULE_RPZ,
-				      DNS_RPZ_ERROR_LEVEL,
-				      "rpz del_name(%s) node delete "
-				      "failed: %s",
-				      namebuf, isc_result_totext(result));
-		}
+		INSIST(dns_qp_insert(qp, newdata, 0) == ISC_R_SUCCESS);
 	}
+	nmdata_detach(&newdata);
 
 	if (exists) {
 		RWLOCK(&rpz->rpzs->search_lock, isc_rwlocktype_write);
