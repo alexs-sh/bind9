@@ -413,7 +413,7 @@ stages:
       build
 
 .git-clone-bind9-qa: &git_clone_bind9-qa
-  - git clone --depth 1 https://gitlab.isc.org/isc-projects/bind9-qa.git "$CI_PROJECT_DIR"/bind9-qa
+  - git clone --depth 1 --branch mnowak/respdiff-tcp-transport https://gitlab.isc.org/isc-projects/bind9-qa.git "$CI_PROJECT_DIR"/bind9-qa
 
 # change directory to the workspace before including this
 .find_python: &find_python
@@ -2438,6 +2438,20 @@ respdiff:
     - bash respdiff.sh -m /usr/lib/x86_64-linux-gnu/libjemalloc.so.2 -s named -q "${PWD}/100k_mixed.txt" -c 3 -w "${PWD}/rspworkdir" -r "${PWD}/respdiff" "${CI_PROJECT_DIR}" "/usr/local/respdiff-reference-bind/sbin/named"
     - cd ../.. && ninja -C build clean >/dev/null 2>&1
 
+# Same as respdiff, but queried over TCP (RESPDIFF_TRANSPORT=tcp).
+respdiff:tcp:
+  <<: *respdiff_job
+  <<: *base_image
+  variables:
+    CC: gcc
+    CFLAGS: "${CFLAGS_COMMON} -DISC_TRACK_PTHREADS_OBJECTS"
+    EXTRA_CONFIGURE: "-Doptimization=g"
+    MAX_DISAGREEMENTS_PERCENTAGE: "0.3"
+    RESPDIFF_TRANSPORT: "tcp"
+  script:
+    - bash respdiff.sh -m /usr/lib/x86_64-linux-gnu/libjemalloc.so.2 -s named -q "${PWD}/100k_mixed.txt" -c 3 -w "${PWD}/rspworkdir" -r "${PWD}/respdiff" "${CI_PROJECT_DIR}" "/usr/local/respdiff-reference-bind/sbin/named"
+    - cd ../.. && ninja -C build clean >/dev/null 2>&1
+
 respdiff:asan:
   <<: *respdiff_job
   <<: *base_image
@@ -2446,6 +2460,21 @@ respdiff:asan:
     CFLAGS: "${CFLAGS_COMMON}"
     EXTRA_CONFIGURE: "-Doptimization=g -Db_sanitize=address,undefined -Djemalloc=disabled"
     MAX_DISAGREEMENTS_PERCENTAGE: "0.3"
+  script:
+    - bash respdiff.sh -s named -q "${PWD}/100k_mixed.txt" -c 3 -w "${PWD}/rspworkdir" -r "${PWD}/respdiff" "${CI_PROJECT_DIR}" "/usr/local/respdiff-reference-bind/sbin/named"
+    - cd ../.. && ninja -C build clean >/dev/null 2>&1
+
+# Same as respdiff:asan, but queried over TCP (RESPDIFF_TRANSPORT=tcp) so that
+# ASAN exercises the TCP connection-handling code paths.
+respdiff:asan:tcp:
+  <<: *respdiff_job
+  <<: *base_image
+  variables:
+    CC: gcc
+    CFLAGS: "${CFLAGS_COMMON}"
+    EXTRA_CONFIGURE: "-Doptimization=g -Db_sanitize=address,undefined -Djemalloc=disabled"
+    MAX_DISAGREEMENTS_PERCENTAGE: "0.3"
+    RESPDIFF_TRANSPORT: "tcp"
   script:
     - bash respdiff.sh -s named -q "${PWD}/100k_mixed.txt" -c 3 -w "${PWD}/rspworkdir" -r "${PWD}/respdiff" "${CI_PROJECT_DIR}" "/usr/local/respdiff-reference-bind/sbin/named"
     - cd ../.. && ninja -C build clean >/dev/null 2>&1
@@ -2464,6 +2493,23 @@ respdiff:tsan:
     - bash respdiff.sh -s named -q "${PWD}/100k_mixed.txt" -c 3 -w "${PWD}/rspworkdir" -r "${PWD}/respdiff" "${CI_PROJECT_DIR}" "/usr/local/respdiff-reference-bind/sbin/named"
     - cd ../.. && ninja -C build clean >/dev/null 2>&1
 
+# Same as respdiff:tsan, but queried over TCP (RESPDIFF_TRANSPORT=tcp) so that
+# TSAN exercises the TCP connection-handling code paths.
+respdiff:tsan:tcp:
+  <<: *respdiff_job
+  <<: *tsan_debian_trixie_amd64_image
+  variables:
+    CC: "${CLANG}"
+    CFLAGS: "${CFLAGS_COMMON}"
+    LDFLAGS: "-Wl,--disable-new-dtags"
+    EXTRA_CONFIGURE: "${TSAN_CONFIGURE_FLAGS_COMMON} -Db_lundef=false"
+    MAX_DISAGREEMENTS_PERCENTAGE: "0.3"
+    TSAN_SYMBOLIZER_PATH: "${TSAN_SYMBOLIZER_PATH_DEBIAN}"
+    RESPDIFF_TRANSPORT: "tcp"
+  script:
+    - bash respdiff.sh -s named -q "${PWD}/100k_mixed.txt" -c 3 -w "${PWD}/rspworkdir" -r "${PWD}/respdiff" "${CI_PROJECT_DIR}" "/usr/local/respdiff-reference-bind/sbin/named"
+    - cd ../.. && ninja -C build clean >/dev/null 2>&1
+
 respdiff-third-party:
   <<: *respdiff_job
   <<: *base_image
@@ -2472,6 +2518,20 @@ respdiff-third-party:
     CFLAGS: "${CFLAGS_COMMON}"
     EXTRA_CONFIGURE: "-Doptimization=g"
     MAX_DISAGREEMENTS_PERCENTAGE: "0.5"
+  script:
+    - bash respdiff.sh -s third_party -q "${PWD}/100k_mixed.txt" -c 1 -w "${PWD}/rspworkdir" -r "${PWD}/respdiff" "${CI_PROJECT_DIR}"
+    - cd ../.. && ninja -C build clean >/dev/null 2>&1
+
+# Same as respdiff-third-party, but queried over TCP (RESPDIFF_TRANSPORT=tcp).
+respdiff-third-party:tcp:
+  <<: *respdiff_job
+  <<: *base_image
+  variables:
+    CC: gcc
+    CFLAGS: "${CFLAGS_COMMON}"
+    EXTRA_CONFIGURE: "-Doptimization=g"
+    MAX_DISAGREEMENTS_PERCENTAGE: "0.5"
+    RESPDIFF_TRANSPORT: "tcp"
   script:
     - bash respdiff.sh -s third_party -q "${PWD}/100k_mixed.txt" -c 1 -w "${PWD}/rspworkdir" -r "${PWD}/respdiff" "${CI_PROJECT_DIR}"
     - cd ../.. && ninja -C build clean >/dev/null 2>&1
@@ -2500,6 +2560,16 @@ respdiff:recent-named:
     CFLAGS: "${CFLAGS_COMMON} -DISC_TRACK_PTHREADS_OBJECTS"
     EXTRA_CONFIGURE: "-Doptimization=g"
     MAX_DISAGREEMENTS_PERCENTAGE: "0.15"
+
+# Same as respdiff:recent-named, but queried over TCP (RESPDIFF_TRANSPORT=tcp).
+respdiff:recent-named:tcp:
+  <<: *respdiff_recent_named
+  variables:
+    CC: gcc
+    CFLAGS: "${CFLAGS_COMMON} -DISC_TRACK_PTHREADS_OBJECTS"
+    EXTRA_CONFIGURE: "-Doptimization=g"
+    MAX_DISAGREEMENTS_PERCENTAGE: "0.15"
+    RESPDIFF_TRANSPORT: "tcp"
 
 # Performance tests
 
