@@ -976,9 +976,17 @@ main(int argc, char **argv) {
 		       s, s);                                       \
 	} while (0)
 
+		/*
+		 * These class mnemonics are part of the public DNS API even
+		 * when there are no class-specific RDATA implementations.
+		 */
+		PRINTCLASS("chaos", 3);
+		PRINTCLASS("ch", 3);
+		PRINTCLASS("hs", 4);
+
 		for (cc = classes; cc != NULL; cc = cc->next) {
-			if (cc->rdclass == 3) {
-				PRINTCLASS("chaos", 3);
+			if (cc->rdclass == 3 || cc->rdclass == 4) {
+				continue;
 			} else if (cc->rdclass == 255) {
 				PRINTCLASS("none", 254);
 			}
