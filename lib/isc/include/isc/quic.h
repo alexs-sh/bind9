@@ -13,10 +13,15 @@
 
 #pragma once
 
+#include <stdint.h>
+
+#include <isc/attributes.h>
 #include <isc/refcount.h>
 #include <isc/region.h>
 #include <isc/result.h>
 #include <isc/tid.h>
+#include <isc/time.h>
+#include <isc/tls.h>
 #include <isc/types.h>
 
 /*! \file isc/quic.h */
@@ -26,6 +31,7 @@
  * Minimum allowed length of a CID.
  *
  * Specified in RFC9000, Section 17.2.
+ * Unchanged in RFC9369.
  */
 #define ISC_QUIC_CID_MIN_LENGTH 1
 
@@ -34,6 +40,7 @@
  * Maximum allowed length of a CID.
  *
  * Specified in RFC9000, Section 17.2.
+ * Unchanged in RFC9369.
  */
 #define ISC_QUIC_CID_MAX_LENGTH 20
 
@@ -44,6 +51,12 @@
  * Specified in RFC9000, Section 10.3.
  */
 #define ISC_QUIC_STATELESS_TOKEN_LENGTH 16
+
+/**
+ * \brief
+ * Infinite timeout or an invalid timestamp.
+ */
+constexpr isc_nanosecs_t isc_quic_timestamp_invalid = UINT64_MAX;
 
 /**
  * \brief
@@ -69,17 +82,162 @@ typedef struct isc_quic_router isc_quic_router_t;
 typedef void (*isc_quic_conn_ref_t)(void *conn);
 typedef void (*isc_quic_conn_unref_t)(void *conn);
 
+typedef enum isc_quic_application_error_kind {
+	ISC_QUIC_APPLICATION_ERROR_INVALID = 0,
+	ISC_QUIC_APPLICATION_ERROR_NONE = 1,
+	ISC_QUIC_APPLICATION_ERROR_UNKNOWN = 2,
+	ISC_QUIC_APPLICATION_ERROR_RX_ONLY = 3,
+	ISC_QUIC_APPLICATION_ERROR_TX_ONLY = 4,
+	ISC_QUIC_APPLICATION_ERROR_RX_AND_TX = 5,
+	ISC_QUIC_APPLICATION_ERROR__MAX = 6,
+} isc_quic_application_error_kind_t;
+
+struct isc_quic_stream_data_info {
+	/**
+	 * \brief
+	 * True if this is the final packet that will be received from this
+	 * stream.
+	 */
+	bool final;
+
+	/**
+	 * \brief
+	 * True if the data is trasmitted during 0-RTT.
+	 */
+	bool zerortt;
+
+	/**
+	 * \brief
+	 * Stream ID of received data.
+	 */
+	int64_t stream_id;
+};
+
+typedef struct isc_quic_server_options {
+	/**
+	 * \brief
+	 * TLS context used by the QUIC connection.
+	 *
+	 * \warning
+	 * QUIC will ignore the the TLS version, ciphertext and handshake group
+	 * setting and use it's own secure defaults.
+	 */
+	isc_tlsctx_t *tlsctx;
+
+	/**
+	 * \brief
+	 * ALPN value of the TLS handshake.
+	 *
+	 * \warning
+	 * Must be less than 7-bytes, might be increased in the future.
+	 */
+	isc_constregion_t alpn;
+
+	isc_nanosecs_t idle_timeout;
+} isc_quic_server_options_t;
+
+struct isc_quic_client_options {
+	/**
+	 * \brief
+	 * TLS context used by the QUIC connection.
+	 *
+	 * \warning
+	 * QUIC will ignore the ciphertext and version setting.
+	 */
+	isc_tlsctx_t *tlsctx;
+
+	/**
+	 * \brief
+	 * ALPN value of the TLS handshake.
+	 *
+	 * \warning
+	 * Must be less than 7-bytes, might be increased in the future.
+	 */
+	isc_constregion_t alpn;
+
+	isc_nanosecs_t idle_timeout;
+};
+
+/**
+ * \brief
+ * User-specified callbacks
+ *
+ * All callbacks are optional.
+ */
+struct isc_quic_conn_callbacks {
+	/**
+	 * \brief
+	 * Handshake has been completed
+	 *
+	 * \param cbarg connection-specific callback argument.
+	 */
+	void (*handshake_completed)(void *cbarg);
+
+	/**
+	 * \brief
+	 * Callback function for when the remote endpoint has opened a new
+	 * stream.
+	 *
+	 * \param cbarg **connection**-specific callback argument
+	 * \param stream_id ID of the newly opened stream.
+	 */
+	isc_result_t (*stream_opened)(void *cbarg, int64_t stream_id);
+
+	/**
+	 * \brief
+	 * Callback function for when a stream has been closed.
+	 *
+	 * \param cbarg **connection**-specific callback argument
+	 * \param stream_id ID of the closed stream
+	 * \param has_application_error if the stream has closed with a failure
+	 * \param application_error_code if `has_application_error` is true.
+	 */
+	isc_result_t (*stream_closed)(void *cbarg, int64_t stream_id,
+				      isc_quic_application_error_kind_t kind,
+				      uint64_t rx_application_error_code,
+				      uint64_t tx_application_error_code);
+
+	/**
+	 * \brief
+	 * Callback function for when there is data to be read in a stream.
+	 *
+	 * Called by isc_quic_conn_push_packet when there is data to be read
+	 * in a stream.
+	 *
+	 * \param cbarg User-specified callback argument.
+	 * \param info Frame-relevant information.
+	 * \param data Contents of the stream.
+	 */
+	isc_result_t (*data_read)(void *cbarg, isc_quic_stream_data_info_t info,
+				  isc_constregion_t data);
+};
+
 typedef enum isc_quic_version {
-	/** Invalid QUIC version */
+	/**
+	 * \brief
+	 * Invalid QUIC version.
+	 */
 	ISC_QUIC_VERSION_INVALID = 0,
 
-	/** Unknown QUIC version */
+	/**
+	 * \brief
+	 * Unknown QUIC version.
+	 *
+	 * This is expected to occur when there is a QUIC version that the
+	 * linked ngtcp2 library doesn't support.
+	 */
 	ISC_QUIC_VERSION_UNKNOWN = 1,
 
-	/** RFC9000 */
+	/**
+	 * \brief
+	 * QUICv1 as specified by RFC9000.
+	 */
 	ISC_QUIC_VERSION_V1 = 2,
 
-	/** RFC9369 */
+	/**
+	 * \brief
+	 * QUICv2 as specified by RFC9369.
+	 */
 	ISC_QUIC_VERSION_V2 = 3,
 
 	ISC_QUIC_VERSION__MAX = 4,
@@ -294,3 +452,206 @@ isc_quic_router_handle_packet(isc_quic_router_t	 *router,
  * Unlike ISC_R_UNEXPECTED, the caller MUST NOT send a stateless reset in
  * response (RFC9000, Section 10.3).
  */
+
+isc_result_t
+isc_quic_conn_client_create(isc_mem_t *mctx, isc_quic_router_t *router,
+			    const isc_quic_conn_callbacks_t *callbacks,
+			    void			    *callback_arg,
+			    const isc_quic_client_options_t *options,
+			    const char *sni, const isc_sockaddr_t *local,
+			    const isc_sockaddr_t *peer,
+			    isc_quic_conn_t	**connp);
+
+/**<
+ * \brief
+ * Create a new client state machine.
+ *
+ * \par Requires
+ * \li `mctx` is a valid memory context
+ * \li `cidmap` is a valid CID map
+ * \li `connp != NULL` and `*connp == NULL`
+ * \li `options != NULL`
+ * \li `options.idle_timeout != isc_quic_timestamp_invalid`
+ *
+ * \retval #ISC_R_SUCCESS on success
+ * \retval #ISC_R_NOMEMORY on memory failure
+ * \retval #ISC_R_FAILURE on unknown failure
+ */
+
+isc_result_t
+isc_quic_conn_server_create(isc_mem_t *mctx, isc_quic_router_t *router,
+			    const isc_quic_conn_callbacks_t *callbacks,
+			    void			    *callback_arg,
+			    const isc_quic_server_options_t *options,
+			    isc_constregion_t		     initial_dcid,
+			    isc_constregion_t		     initial_scid,
+			    const isc_sockaddr_t	    *local,
+			    const isc_sockaddr_t	    *peer,
+			    isc_quic_conn_t		   **connp);
+/**<
+ * \brief
+ * Create a new server state machine
+ *
+ * \par Requires:
+ * \li `connp != NULL` and `*connp == NULL`
+ * \li `options != NULL` and has all the required fields set.
+ *
+ */
+
+ISC_REFCOUNT_DECL(isc_quic_conn);
+
+isc_result_t
+isc_quic_conn_shutdown(isc_quic_conn_t *conn);
+/**<
+ * \brief
+ * asd
+ *
+ * \retval ISC_R_SUCCESS on success
+ * \retval ISC_R_SHUTTINGDOWN
+ */
+
+isc_result_t
+isc_quic_conn_pull_packet(isc_quic_conn_t *conn, isc_region_t out,
+			  size_t *written, isc_sockaddr_t *from,
+			  isc_sockaddr_t *to);
+/**<
+ * \brief
+ * Consume a packet produced by the state machine if there is any.
+ *
+ * \retval ISC_R_SUCCESS on success
+ * \retval ISC_R_TERMINATED if the connection has been terminated
+ */
+
+isc_result_t
+isc_quic_conn_push_packet(isc_quic_conn_t *conn, isc_constregion_t packet,
+			  isc_sockaddr_t *local, isc_sockaddr_t *peer);
+/**<
+ * \brief
+ * Feed the incoming packet to the state machine.
+ *
+ * If provided, it might call the `data_read` callback.
+ *
+ * \par Requires
+ * \li `conn` is a valid QUIC connection state machine.
+ * \li `packet.base != NULL` and `packet` is a valid QUIC packet.
+ *
+ * \retval ISC_R_SUCCESS on success
+ * \retval ISC_R_FAILURE on unknown failure
+ */
+
+isc_result_t
+isc_quic_conn_handle_expiry(isc_quic_conn_t *conn);
+/**<
+ * \brief
+ * Decides on the timeout action.
+ *
+ * This function is meant to be fired at a timeout after the duration specified
+ * by #isc_quic_conn_next_expiry_time has passed.
+ *
+ * \retval ISC_R_SUCCESS when the a packet should be pulled from the connection
+ * \retval ISC_R_TIMEDOUT when the connection should be dropped without further
+ * interaction
+ * \retval ISC_R_CANCELED when the connection is closed and yet it want to
+ * transmit the connection to the endpoint
+ */
+
+isc_nanosecs_t
+isc_quic_conn_next_expiry_time(isc_quic_conn_t *conn);
+/**<
+ * \brief
+ * Get the next timeout duration.
+ *
+ * \par Requires:
+ * \li `conn` is a valid QUIC connection state machine.
+ *
+ * \retval #isc_quic_timestamp_invalid if there are no timeouts to be handled
+ */
+
+isc_result_t
+isc_quic_conn_shutdown_stream(isc_quic_conn_t *conn, int64_t stream_id,
+			      uint64_t application_code);
+/**<
+ * \brief
+ * Abruptly shutdown a stream.
+ *
+ * \par Requires
+ * \li `conn` is a valid QUIC connection state machine.
+ * \li `stream_id` ≥ 0
+ *
+ * \retval ISC_R_SUCCESS on success
+ * \retval ISC_R_NOMEMORY on memory context failure
+ * \retval ISC_R_FAILURE on unknown failure
+ */
+
+isc_result_t
+isc_quic_conn_open_bidi_stream(isc_quic_conn_t *conn, int64_t *stream_idp,
+			       void *user_data);
+/**<
+ * \brief
+ * Open a new bidrectional stream.
+ *
+ * \note
+ * This does not trigger the `stream_opened` callback.
+ *
+ * \par Requires
+ * \li `conn` is a valid QUIC connection state machine.
+ * \li `stream_idp != NULL`
+ * \li `user_data != NULL`
+ *
+ * \retval ISC_R_SUCCESS on success
+ */
+
+isc_result_t
+isc_quic_conn_push_stream_data(isc_quic_conn_t *conn, int64_t stream_id,
+			       const uint8_t *data, size_t len)
+	ISC_ATTR_ACCESS(read_only, 3, 4);
+/**<
+ * \brief
+ * Push stream data to the QUIC connection state machine.
+ *
+ * \par Requires
+ * \li `conn` is a valid QUIC connection state machine.
+ * \li `stream_id` ≥ 0
+ * \li `data != NULL`
+ *
+ * \retval ISC_R_SUCCESS on success
+ * \retval ISC_R_NOTFOUND if no such stream with the given ID exists
+ */
+
+isc_result_t
+isc_quic_tlsctx_client_configure(isc_tlsctx_t *tlsctx);
+/**<
+ * \brief
+ * Configure the client TLS context to be used for QUIC connections.
+ *
+ * \retval ISC_R_SUCCESS on success
+ * \retval ISC_R_TLSERROR on failure
+ */
+
+isc_result_t
+isc_quic_tlsctx_server_configure(isc_tlsctx_t *tlsctx);
+/**<
+ * \brief
+ * Configure the server TLS context to be used for QUIC connections.
+ *
+ * \retval ISC_R_SUCCESS on success
+ * \retval ISC_R_TLSERROR on failure
+ */
+
+#ifdef HAVE_LIBNGTCP2
+void
+isc__quic_initialize(void);
+
+void
+isc__quic_shutdown(void);
+#else  /* HAVE_LIBNGTCP2 */
+static void
+isc__quic_initialize(void) {
+	/* noop */
+}
+
+static void
+isc__quic_shutdown(void) {
+	/* noop */
+}
+#endif /* HAVE_LIBNGTCP2 */
