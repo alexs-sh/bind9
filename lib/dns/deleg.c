@@ -276,7 +276,8 @@ getparentnode(dns_qpchain_t *chain, delegdb_node_t **node, dns_ttl_t now) {
 static isc_result_t
 deleg_lookup(dns_delegdb_t *delegdb, dns_qpread_t *qpr, const dns_name_t *name,
 	     isc_stdtime_t optnow, unsigned int options, dns_name_t *zonecut,
-	     dns_name_t *deepestzonecut, dns_delegset_t **delegsetp) {
+	     dns_name_t *deepestzonecut, dns_delegset_t **delegsetp,
+	     bool includes_hint) {
 	isc_result_t result = ISC_R_SUCCESS;
 	delegdb_node_t *node = NULL;
 	isc_stdtime_t now = optnow > 0 ? optnow : isc_stdtime_now();
@@ -329,6 +330,10 @@ deleg_lookup(dns_delegdb_t *delegdb, dns_qpread_t *qpr, const dns_name_t *name,
 	}
 
 	if (isrootnode(node)) {
+		if (!includes_hint) {
+			return ISC_R_NOTFOUND;
+		}
+
 		dns_name_copy(&node->zonecut, zonecut);
 		INSIST(node->delegset);
 		dns_delegset_attach(node->delegset, delegsetp);
@@ -355,7 +360,8 @@ deleg_lookup(dns_delegdb_t *delegdb, dns_qpread_t *qpr, const dns_name_t *name,
 isc_result_t
 dns_delegdb_lookup(dns_delegdb_t *delegdb, const dns_name_t *name,
 		   isc_stdtime_t now, unsigned int options, dns_name_t *zonecut,
-		   dns_name_t *deepestzonecut, dns_delegset_t **delegsetp) {
+		   dns_name_t *deepestzonecut, dns_delegset_t **delegsetp,
+		   bool includes_hint) {
 	isc_result_t result = ISC_R_SHUTTINGDOWN;
 	dns_qpread_t qpr = {};
 	char namebuf[DNS_NAME_FORMATSIZE];
@@ -369,7 +375,7 @@ dns_delegdb_lookup(dns_delegdb_t *delegdb, const dns_name_t *name,
 
 	dns_qpmulti_query(delegdb->qplru->nodes, &qpr);
 	result = deleg_lookup(delegdb, &qpr, name, now, options, zonecut,
-			      deepestzonecut, delegsetp);
+			      deepestzonecut, delegsetp, includes_hint);
 	dns_qpread_destroy(delegdb->qplru->nodes, &qpr);
 
 	LIBDNS_DELEGDB_LOOKUP_DONE(delegdb, namebuf, result);

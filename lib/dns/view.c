@@ -1072,7 +1072,7 @@ bestzonecut_delegdb(dns_view_t *view, const dns_name_t *name, dns_name_t *fname,
 
 	if (view->deleg != NULL) {
 		result = dns_delegdb_lookup(view->deleg, name, now, options,
-					    fname, dcname, delegsetp);
+					    fname, dcname, delegsetp, false);
 	}
 
 	/*
