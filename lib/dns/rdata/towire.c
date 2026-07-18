@@ -30,220 +30,43 @@ mem_tobuffer(isc_buffer_t *target, void *base, unsigned int length) {
 	return ISC_R_SUCCESS;
 }
 
-
-#define CALL_TOWIRE rdata, cctx, target
-
 #define ARGS_TOWIRE \
 	dns_rdata_t *rdata, dns_compress_t *cctx, isc_buffer_t *target
 
+#define TOWIRE_NAME_REST ((unsigned int)-1)
+
 static isc_result_t
-generic_towire_in_svcb(ARGS_TOWIRE) {
+towire_name(ARGS_TOWIRE, bool compress, unsigned int prefix_len,
+	    unsigned int suffix_len) {
 	dns_name_t name;
 	isc_region_t region;
 
 	REQUIRE(rdata->length != 0);
 
-	dns_compress_setpermitted(cctx, false);
-
-	/*
-	 * SvcPriority.
-	 */
+	dns_compress_setpermitted(cctx, compress);
 	dns_rdata_toregion(rdata, &region);
-	RETERR(mem_tobuffer(target, region.base, 2));
-	isc_region_consume(&region, 2);
+	REQUIRE(region.length >= prefix_len);
 
-	/*
-	 * TargetName.
-	 */
+	RETERR(mem_tobuffer(target, region.base, prefix_len));
+	isc_region_consume(&region, prefix_len);
+
 	dns_name_init(&name);
 	dns_name_fromregion(&name, &region);
-	RETERR(dns_name_towire(&name, cctx, target));
 	isc_region_consume(&region, name_length(&name));
-
-	/*
-	 * SvcParams.
-	 */
-	return mem_tobuffer(target, region.base, region.length);
-}
-
-static isc_result_t
-towire_any_tsig(ARGS_TOWIRE) {
-	isc_region_t sr;
-	dns_name_t name;
-
-	REQUIRE(rdata->type == dns_rdatatype_tsig);
-	REQUIRE(rdata->rdclass == dns_rdataclass_any);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	dns_rdata_toregion(rdata, &sr);
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &sr);
 	RETERR(dns_name_towire(&name, cctx, target));
-	isc_region_consume(&sr, name_length(&name));
-	return mem_tobuffer(target, sr.base, sr.length);
-}
 
-
-static isc_result_t
-towire_afsdb(ARGS_TOWIRE) {
-	isc_region_t tr;
-	isc_region_t sr;
-	dns_name_t name;
-
-	REQUIRE(rdata->type == dns_rdatatype_afsdb);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	isc_buffer_availableregion(target, &tr);
-	dns_rdata_toregion(rdata, &sr);
-	if (tr.length < 2) {
-		return ISC_R_NOSPACE;
+	if (suffix_len == TOWIRE_NAME_REST) {
+		suffix_len = region.length;
+	} else {
+		REQUIRE(region.length >= suffix_len);
 	}
-	memmove(tr.base, sr.base, 2);
-	isc_region_consume(&sr, 2);
-	isc_buffer_add(target, 2);
-
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &sr);
-
-	return dns_name_towire(&name, cctx, target);
+	return mem_tobuffer(target, region.base, suffix_len);
 }
-
-
-static isc_result_t
-towire_cname(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_cname);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_dname(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_dname);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_dsync(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_dsync);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-
-	dns_rdata_toregion(rdata, &region);
-	RETERR(mem_tobuffer(target, region.base, 5));
-	isc_region_consume(&region, 5);
-
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_mb(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_mb);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_md(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_md);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_mf(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_mf);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_mg(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_mg);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
 
 static isc_result_t
 towire_minfo(ARGS_TOWIRE) {
 	isc_region_t region;
 	dns_name_t rmail;
-	dns_name_t email;
 
 	REQUIRE(rdata->type == dns_rdatatype_minfo);
 	REQUIRE(rdata->length != 0);
@@ -251,7 +74,6 @@ towire_minfo(ARGS_TOWIRE) {
 	dns_compress_setpermitted(cctx, true);
 
 	dns_name_init(&rmail);
-	dns_name_init(&email);
 
 	dns_rdata_toregion(rdata, &region);
 
@@ -264,45 +86,6 @@ towire_minfo(ARGS_TOWIRE) {
 	isc_region_consume(&region, rmail.length);
 
 	return dns_name_towire(&rmail, cctx, target);
-}
-
-
-static isc_result_t
-towire_mr(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_mr);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_mx(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_mx);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_rdata_toregion(rdata, &region);
-	RETERR(mem_tobuffer(target, region.base, 2));
-	isc_region_consume(&region, 2);
-
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
 }
 
 
@@ -350,91 +133,15 @@ towire_naptr(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_ns(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_ns);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_nsec(ARGS_TOWIRE) {
-	isc_region_t sr;
-	dns_name_t name;
-
-	REQUIRE(rdata->type == dns_rdatatype_nsec);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &sr);
-	dns_name_fromregion(&name, &sr);
-	isc_region_consume(&sr, name_length(&name));
-	RETERR(dns_name_towire(&name, cctx, target));
-
-	return mem_tobuffer(target, sr.base, sr.length);
-}
-
-
-static isc_result_t
-towire_nxt(ARGS_TOWIRE) {
-	isc_region_t sr;
-	dns_name_t name;
-
-	REQUIRE(rdata->type == dns_rdatatype_nxt);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &sr);
-	dns_name_fromregion(&name, &sr);
-	isc_region_consume(&sr, name_length(&name));
-	RETERR(dns_name_towire(&name, cctx, target));
-
-	return mem_tobuffer(target, sr.base, sr.length);
-}
-
-
-static isc_result_t
-towire_ptr(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_ptr);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, true);
-
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
 towire_rp(ARGS_TOWIRE) {
 	isc_region_t region;
 	dns_name_t rmail;
-	dns_name_t email;
 
 	REQUIRE(rdata->type == dns_rdatatype_rp);
 	REQUIRE(rdata->length != 0);
 
 	dns_compress_setpermitted(cctx, false);
 	dns_name_init(&rmail);
-	dns_name_init(&email);
 
 	dns_rdata_toregion(rdata, &region);
 
@@ -447,106 +154,6 @@ towire_rp(ARGS_TOWIRE) {
 	isc_region_consume(&region, rmail.length);
 
 	return dns_name_towire(&rmail, cctx, target);
-}
-
-
-static isc_result_t
-towire_rrsig(ARGS_TOWIRE) {
-	isc_region_t sr;
-	dns_name_t name;
-
-	REQUIRE(rdata->type == dns_rdatatype_rrsig);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	dns_rdata_toregion(rdata, &sr);
-	/*
-	 * type covered: 2
-	 * algorithm: 1
-	 * labels: 1
-	 * original ttl: 4
-	 * signature expiration: 4
-	 * time signed: 4
-	 * key footprint: 2
-	 */
-	RETERR(mem_tobuffer(target, sr.base, 18));
-	isc_region_consume(&sr, 18);
-
-	/*
-	 * Signer.
-	 */
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &sr);
-	isc_region_consume(&sr, name_length(&name));
-	RETERR(dns_name_towire(&name, cctx, target));
-
-	/*
-	 * Signature.
-	 */
-	return mem_tobuffer(target, sr.base, sr.length);
-}
-
-
-static isc_result_t
-towire_rt(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-	isc_region_t tr;
-
-	REQUIRE(rdata->type == dns_rdatatype_rt);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	isc_buffer_availableregion(target, &tr);
-	dns_rdata_toregion(rdata, &region);
-	if (tr.length < 2) {
-		return ISC_R_NOSPACE;
-	}
-	memmove(tr.base, region.base, 2);
-	isc_region_consume(&region, 2);
-	isc_buffer_add(target, 2);
-
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_sig(ARGS_TOWIRE) {
-	isc_region_t sr;
-	dns_name_t name;
-
-	REQUIRE(rdata->type == dns_rdatatype_sig);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	dns_rdata_toregion(rdata, &sr);
-	/*
-	 * type covered: 2
-	 * algorithm: 1
-	 * labels: 1
-	 * original ttl: 4
-	 * signature expiration: 4
-	 * time signed: 4
-	 * key footprint: 2
-	 */
-	RETERR(mem_tobuffer(target, sr.base, 18));
-	isc_region_consume(&sr, 18);
-
-	/*
-	 * Signer.
-	 */
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &sr);
-	isc_region_consume(&sr, name_length(&name));
-	RETERR(dns_name_towire(&name, cctx, target));
-
-	/*
-	 * Signature.
-	 */
-	return mem_tobuffer(target, sr.base, sr.length);
 }
 
 
@@ -613,28 +220,6 @@ towire_talink(ARGS_TOWIRE) {
 
 
 static isc_result_t
-towire_tkey(ARGS_TOWIRE) {
-	isc_region_t sr;
-	dns_name_t name;
-
-	REQUIRE(rdata->type == dns_rdatatype_tkey);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	/*
-	 * Algorithm.
-	 */
-	dns_rdata_toregion(rdata, &sr);
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &sr);
-	RETERR(dns_name_towire(&name, cctx, target));
-	isc_region_consume(&sr, name_length(&name));
-
-	return mem_tobuffer(target, sr.base, sr.length);
-}
-
-
-static isc_result_t
 towire_in_a6(ARGS_TOWIRE) {
 	isc_region_t sr;
 	dns_name_t name;
@@ -660,54 +245,6 @@ towire_in_a6(ARGS_TOWIRE) {
 
 	dns_name_init(&name);
 	dns_name_fromregion(&name, &sr);
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_in_https(ARGS_TOWIRE) {
-	REQUIRE(rdata->type == dns_rdatatype_https);
-	REQUIRE(rdata->length != 0);
-
-	return generic_towire_in_svcb(CALL_TOWIRE);
-}
-
-
-static isc_result_t
-towire_in_kx(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_kx);
-	REQUIRE(rdata->rdclass == dns_rdataclass_in);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	dns_rdata_toregion(rdata, &region);
-	RETERR(mem_tobuffer(target, region.base, 2));
-	isc_region_consume(&region, 2);
-
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &region);
-
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_in_nsap_ptr(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t region;
-
-	REQUIRE(rdata->type == dns_rdatatype_nsap_ptr);
-	REQUIRE(rdata->rdclass == dns_rdataclass_in);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	dns_name_init(&name);
-	dns_rdata_toregion(rdata, &region);
-	dns_name_fromregion(&name, &region);
-
 	return dns_name_towire(&name, cctx, target);
 }
 
@@ -746,40 +283,6 @@ towire_in_px(ARGS_TOWIRE) {
 }
 
 
-static isc_result_t
-towire_in_srv(ARGS_TOWIRE) {
-	dns_name_t name;
-	isc_region_t sr;
-
-	REQUIRE(rdata->type == dns_rdatatype_srv);
-	REQUIRE(rdata->length != 0);
-
-	dns_compress_setpermitted(cctx, false);
-	/*
-	 * Priority, weight, port.
-	 */
-	dns_rdata_toregion(rdata, &sr);
-	RETERR(mem_tobuffer(target, sr.base, 6));
-	isc_region_consume(&sr, 6);
-
-	/*
-	 * Target.
-	 */
-	dns_name_init(&name);
-	dns_name_fromregion(&name, &sr);
-	return dns_name_towire(&name, cctx, target);
-}
-
-
-static isc_result_t
-towire_in_svcb(ARGS_TOWIRE) {
-	REQUIRE(rdata->type == dns_rdatatype_svcb);
-	REQUIRE(rdata->length != 0);
-
-	return generic_towire_in_svcb(CALL_TOWIRE);
-}
-
-
 isc_result_t
 dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 		 isc_buffer_t *target) {
@@ -803,51 +306,51 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 
 	switch (rdata->type) {
 	case ((dns_rdatatype_t)dns_rdatatype_ns):
-		result = towire_ns(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_md):
-		result = towire_md(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_mf):
-		result = towire_mf(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_cname):
-		result = towire_cname(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_soa):
 		result = towire_soa(rdata, cctx, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_mb):
-		result = towire_mb(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_mg):
-		result = towire_mg(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_mr):
-		result = towire_mr(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_ptr):
-		result = towire_ptr(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_minfo):
 		result = towire_minfo(rdata, cctx, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_mx):
-		result = towire_mx(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, true, 2, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_rp):
 		result = towire_rp(rdata, cctx, target);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_afsdb):
-		result = towire_afsdb(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 2, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_rt):
-		result = towire_rt(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 2, 0);
 		break;
 	case 23:
 		switch (rdata->rdclass) {
 		case 1:
-			result = towire_in_nsap_ptr(rdata, cctx, target);
+			result = towire_name(rdata, cctx, target, false, 0, 0);
 			break;
 		default:
 			use_default = 1;
@@ -855,7 +358,8 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 		}
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_sig):
-		result = towire_sig(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 18,
+				     TOWIRE_NAME_REST);
 		break;
 	case 26:
 		switch (rdata->rdclass) {
@@ -868,12 +372,13 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 		}
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_nxt):
-		result = towire_nxt(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 0,
+				     TOWIRE_NAME_REST);
 		break;
 	case 33:
 		switch (rdata->rdclass) {
 		case 1:
-			result = towire_in_srv(rdata, cctx, target);
+			result = towire_name(rdata, cctx, target, false, 6, 0);
 			break;
 		default:
 			use_default = 1;
@@ -886,7 +391,7 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 	case 36:
 		switch (rdata->rdclass) {
 		case 1:
-			result = towire_in_kx(rdata, cctx, target);
+			result = towire_name(rdata, cctx, target, false, 2, 0);
 			break;
 		default:
 			use_default = 1;
@@ -904,13 +409,15 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 		}
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_dname):
-		result = towire_dname(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 0, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_rrsig):
-		result = towire_rrsig(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 18,
+				     TOWIRE_NAME_REST);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_nsec):
-		result = towire_nsec(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 0,
+				     TOWIRE_NAME_REST);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_talink):
 		result = towire_talink(rdata, cctx, target);
@@ -918,7 +425,8 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 	case 64:
 		switch (rdata->rdclass) {
 		case 1:
-			result = towire_in_svcb(rdata, cctx, target);
+			result = towire_name(rdata, cctx, target, false, 2,
+					     TOWIRE_NAME_REST);
 			break;
 		default:
 			use_default = 1;
@@ -928,7 +436,8 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 	case 65:
 		switch (rdata->rdclass) {
 		case 1:
-			result = towire_in_https(rdata, cctx, target);
+			result = towire_name(rdata, cctx, target, false, 2,
+					     TOWIRE_NAME_REST);
 			break;
 		default:
 			use_default = 1;
@@ -936,15 +445,17 @@ dns_rdata_towire(dns_rdata_t *rdata, dns_compress_t *cctx,
 		}
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_dsync):
-		result = towire_dsync(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 5, 0);
 		break;
 	case ((dns_rdatatype_t)dns_rdatatype_tkey):
-		result = towire_tkey(rdata, cctx, target);
+		result = towire_name(rdata, cctx, target, false, 0,
+				     TOWIRE_NAME_REST);
 		break;
 	case 250:
 		switch (rdata->rdclass) {
 		case 255:
-			result = towire_any_tsig(rdata, cctx, target);
+			result = towire_name(rdata, cctx, target, false, 0,
+					     TOWIRE_NAME_REST);
 			break;
 		default:
 			use_default = 1;
