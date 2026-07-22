@@ -11,20 +11,15 @@ See the COPYRIGHT file distributed with this work for additional
 information regarding copyright ownership.
 """
 
+from collections.abc import Sequence
+
+import dns.name
 import dns.rcode
 import dns.rdataclass
 import dns.rdatatype
 import dns.rrset
 
-from isctest.asyncserver import (
-    QnameHandler,
-    QnameQtypeHandler,
-    ResponseHandler,
-    StaticResponseHandler,
-)
-
-# Pylint on Python<=3.13 and below throws false positives about the class factory functions.
-# pylint: disable=abstract-class-instantiated
+from isctest.asyncserver import QueryContext, ResponseHandler, StaticResponseHandler
 
 
 def rrset(
@@ -56,6 +51,74 @@ def cname(owner: str, target: str, ttl: int) -> dns.rrset.RRset:
     return rrset(owner, ttl, dns.rdatatype.CNAME, target)
 
 
+class StaticHandler(StaticResponseHandler):
+    """
+    A StaticResponseHandler configured per instance instead of per subclass.
+
+    Matches queries by QNAME (any QNAME when `qnames` is None) and optionally
+    by QTYPE, and responds with the RRsets/RCODE/delay given to the
+    constructor.  `name` is only used for logging.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        qnames: str | list[str] | None,
+        qtypes: list[dns.rdatatype.RdataType] | None = None,
+        *,
+        answer: Sequence[dns.rrset.RRset] = (),
+        authority: Sequence[dns.rrset.RRset] = (),
+        additional: Sequence[dns.rrset.RRset] = (),
+        rcode: dns.rcode.Rcode | None = None,
+        delay: float = 0.0,
+    ) -> None:
+        if isinstance(qnames, str):
+            qnames = [qnames]
+        self._name = name
+        self._qnames = (
+            None if qnames is None else [dns.name.from_text(q) for q in qnames]
+        )
+        self._qtypes = qtypes
+        self._answer = list(answer)
+        self._authority = list(authority)
+        self._additional = list(additional)
+        self._rcode = rcode
+        self._delay = delay
+
+    def match(self, qctx: QueryContext) -> bool:
+        if self._qnames is not None and qctx.qname not in self._qnames:
+            return False
+        if self._qtypes is not None and qctx.qtype not in self._qtypes:
+            return False
+        return True
+
+    @property
+    def answer(self) -> Sequence[dns.rrset.RRset]:
+        return self._answer
+
+    @property
+    def authority(self) -> Sequence[dns.rrset.RRset]:
+        return self._authority
+
+    @property
+    def additional(self) -> Sequence[dns.rrset.RRset]:
+        return self._additional
+
+    @property
+    def rcode(self) -> dns.rcode.Rcode | None:
+        return self._rcode
+
+    @property
+    def delay(self) -> float:
+        return self._delay
+
+    def __str__(self) -> str:
+        if self._qnames is None:
+            return self._name
+        qnames = ", ".join(n.to_text() for n in self._qnames)
+        return f"{self._name}(QNAMEs: {qnames})"
+
+
 def a_handler(
     name_prefix: str,
     owner: str,
@@ -63,16 +126,13 @@ def a_handler(
     delay: float = 0.0,
     address: str = "10.53.0.2",
 ) -> ResponseHandler:
-    return type(
+    return StaticHandler(
         f"{name_prefix}AHandler",
-        (QnameQtypeHandler, StaticResponseHandler),
-        {
-            "qnames": [owner],
-            "qtypes": [dns.rdatatype.A],
-            "answer": [a(owner, ttl=ttl, address=address)],
-            "delay": delay,
-        },
-    )()
+        owner,
+        [dns.rdatatype.A],
+        answer=[a(owner, ttl=ttl, address=address)],
+        delay=delay,
+    )
 
 
 def ns_handler(
@@ -84,29 +144,24 @@ def ns_handler(
     address: str = "10.53.0.2",
     in_answer: bool = False,
 ) -> ResponseHandler:
-    rrset_section = "answer" if in_answer else "authority"
-    return type(
+    ns_rrsets = [ns(owner, target, ttl=ttl)]
+    return StaticHandler(
         f"{name_prefix}NsHandler",
-        (QnameQtypeHandler, StaticResponseHandler),
-        {
-            "qnames": [owner],
-            "qtypes": [dns.rdatatype.NS],
-            rrset_section: [ns(owner, target, ttl=ttl)],
-            "additional": [a(target, address=address, ttl=glue_ttl)],
-        },
-    )()
+        owner,
+        [dns.rdatatype.NS],
+        answer=ns_rrsets if in_answer else (),
+        authority=() if in_answer else ns_rrsets,
+        additional=[a(target, address=address, ttl=glue_ttl)],
+    )
 
 
 def soa_handler(name_prefix: str, owner: str, ttl: int = 300) -> ResponseHandler:
-    return type(
+    return StaticHandler(
         f"{name_prefix}SoaHandler",
-        (QnameQtypeHandler, StaticResponseHandler),
-        {
-            "qnames": [owner],
-            "qtypes": [dns.rdatatype.SOA],
-            "answer": [soa(owner, ttl=ttl)],
-        },
-    )()
+        owner,
+        [dns.rdatatype.SOA],
+        answer=[soa(owner, ttl=ttl)],
+    )
 
 
 def other_types_handler(
@@ -116,65 +171,50 @@ def other_types_handler(
     ttl: int = 300,
     delay: float = 0.0,
 ) -> ResponseHandler:
-    qnames = [qname_or_qnames] if isinstance(qname_or_qnames, str) else qname_or_qnames
-    return type(
+    return StaticHandler(
         f"{name_prefix}OtherTypesHandler",
-        (QnameHandler, StaticResponseHandler),
-        {
-            "authority": [soa(zone, ttl=ttl)],
-            "qnames": qnames,
-            "delay": delay,
-        },
-    )()
+        qname_or_qnames,
+        authority=[soa(zone, ttl=ttl)],
+        delay=delay,
+    )
 
 
 def cname_handler(
     name_prefix: str, owner: str, target: str, ttl: int = 300
 ) -> ResponseHandler:
-    return type(
+    return StaticHandler(
         f"{name_prefix}CnameHandler",
-        (QnameHandler, StaticResponseHandler),
-        {
-            "qnames": [owner],
-            "answer": [cname(owner, target, ttl=ttl)],
-        },
-    )()
+        owner,
+        answer=[cname(owner, target, ttl=ttl)],
+    )
 
 
 def cname_a_handler(
     name_prefix: str, owner: str, target: str, ttl: int = 300
 ) -> ResponseHandler:
-    return type(
+    return StaticHandler(
         f"{name_prefix}CnameAHandler",
-        (QnameQtypeHandler, StaticResponseHandler),
-        {
-            "qnames": [owner],
-            "qtypes": [dns.rdatatype.A],
-            "answer": [cname(owner, target, ttl=ttl)],
-        },
-    )()
+        owner,
+        [dns.rdatatype.A],
+        answer=[cname(owner, target, ttl=ttl)],
+    )
 
 
 def txt_handler(
     name_prefix: str, owner: str, text: str, ttl: int = 300
 ) -> ResponseHandler:
-    return type(
+    return StaticHandler(
         f"{name_prefix}TxtHandler",
-        (QnameQtypeHandler, StaticResponseHandler),
-        {
-            "qnames": [owner],
-            "qtypes": [dns.rdatatype.TXT],
-            "answer": [txt(owner, text, ttl=ttl)],
-        },
-    )()
+        owner,
+        [dns.rdatatype.TXT],
+        answer=[txt(owner, text, ttl=ttl)],
+    )
 
 
 def fallback_handler(zone: str, ttl: int = 300) -> ResponseHandler:
-    return type(
+    return StaticHandler(
         "FallbackHandler",
-        (StaticResponseHandler,),
-        {
-            "rcode": dns.rcode.NXDOMAIN,
-            "authority": [soa(zone, ttl=ttl)],
-        },
-    )()
+        None,
+        rcode=dns.rcode.NXDOMAIN,
+        authority=[soa(zone, ttl=ttl)],
+    )
