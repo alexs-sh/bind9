@@ -428,16 +428,12 @@ totext_ctx_init(const dns_master_style_t *style, const dns_indent_t *indentctx,
 	return ISC_R_SUCCESS;
 }
 
-#define INDENT_TO(col)                                                        \
-	do {                                                                  \
-		if ((ctx->style.flags & DNS_STYLEFLAG_YAML) != 0) {           \
-			if ((result = str_totext(" ", target)) !=             \
-			    ISC_R_SUCCESS)                                    \
-				return ((result));                            \
-		} else if ((result = indent(&column, ctx->style.col,          \
-					    ctx->style.tab_width, target)) != \
-			   ISC_R_SUCCESS)                                     \
-			return ((result));                                    \
+#define INDENT_TO(col)                                                 \
+	do {                                                           \
+		if ((result = indent(&column, ctx->style.col,          \
+				     ctx->style.tab_width, target)) != \
+		    ISC_R_SUCCESS)                                     \
+			return ((result));                             \
 	} while (0)
 
 static isc_result_t
@@ -488,59 +484,123 @@ yaml_stringify(isc_buffer_t *target, char *start) {
 	return ISC_R_SUCCESS;
 }
 
+/*
+ * Emit the indentation prefix of a YAML sequence entry.
+ */
+static isc_result_t
+yaml_indent(dns_totext_ctx_t *ctx, isc_buffer_t *target) {
+	for (unsigned int i = 0; i < ctx->indent.count; i++) {
+		RETERR(str_totext(ctx->indent.string, target));
+	}
+
+	return ISC_R_SUCCESS;
+}
+
+/*
+ * Terminate a single-quoted YAML scalar whose contents were written to
+ * 'target' starting at 'start'.  The quoting is not cosmetic: names and
+ * rdata may contain commas or braces, which would otherwise terminate the
+ * enclosing flow mapping.  Embedded quotes are doubled by yaml_stringify().
+ */
+static isc_result_t
+yaml_endquote(isc_buffer_t *target, char *start) {
+	RETERR(yaml_stringify(target, start));
+
+	return str_totext("'", target);
+}
+
+/*
+ * Render one record of a negative cache summary as a YAML flow mapping.
+ *
+ * This is kept separate from ncache_summary() because RETERR() returns on
+ * error, which would bypass that function's cleanup of the rdataset it owns.
+ */
+static isc_result_t
+ncache_summary_entry_yaml(const dns_name_t *name, dns_rdataset_t *rds,
+			  bool omit_final_dot, dns_totext_ctx_t *ctx,
+			  isc_buffer_t *target) {
+	char *start = NULL;
+	dns_rdata_t rdata = DNS_RDATA_INIT;
+
+	RETERR(yaml_indent(ctx, target));
+
+	RETERR(str_totext("- {name: '", target));
+	start = isc_buffer_used(target);
+	RETERR(dns_name_totext(name, omit_final_dot ? DNS_NAME_OMITFINALDOT : 0,
+			       target));
+	RETERR(yaml_endquote(target, start));
+
+	RETERR(str_totext(", rrtype: ", target));
+	RETERR(dns_rdatatype_totext(rds->type, target));
+
+	RETERR(str_totext(", rdata: '", target));
+	start = isc_buffer_used(target);
+	dns_rdataset_current(rds, &rdata);
+	RETERR(dns_rdata_tofmttext(&rdata, dns_rootname, 0, 0, 0, " ", target));
+	RETERR(yaml_endquote(target, start));
+
+	return str_totext(" }\n", target);
+}
+
+/*
+ * Render one record of a negative cache summary as a master file comment.
+ *
+ * This is kept separate from ncache_summary() because RETERR() returns on
+ * error, which would bypass that function's cleanup of the rdataset it owns.
+ */
+static isc_result_t
+ncache_summary_entry(const dns_name_t *name, dns_rdataset_t *rds,
+		     bool omit_final_dot, dns_totext_ctx_t *ctx,
+		     isc_buffer_t *target) {
+	if ((ctx->style.flags & DNS_STYLEFLAG_INDENT) != 0) {
+		for (unsigned int i = 0; i < ctx->indent.count; i++) {
+			RETERR(str_totext(ctx->indent.string, target));
+		}
+	}
+
+	RETERR(str_totext("; ", target));
+	RETERR(dns_name_totext(name, omit_final_dot ? DNS_NAME_OMITFINALDOT : 0,
+			       target));
+
+	RETERR(str_totext(" ", target));
+	RETERR(dns_rdatatype_totext(rds->type, target));
+
+	RETERR(str_totext(" ", target));
+	if (rds->type == dns_rdatatype_rrsig) {
+		RETERR(dns_rdatatype_totext(rds->covers, target));
+		RETERR(str_totext(" ...", target));
+	} else {
+		dns_rdata_t rdata = DNS_RDATA_INIT;
+		dns_rdataset_current(rds, &rdata);
+		RETERR(dns_rdata_tofmttext(&rdata, dns_rootname, 0, 0, 0, " ",
+					   target));
+	}
+
+	return str_totext("\n", target);
+}
+
 static isc_result_t
 ncache_summary(dns_rdataset_t *rdataset, bool omit_final_dot,
 	       dns_totext_ctx_t *ctx, isc_buffer_t *target) {
 	isc_result_t result = ISC_R_SUCCESS;
 	dns_rdataset_t rds = DNS_RDATASET_INIT;
 	dns_name_t name;
-	char *start = NULL;
+	bool yaml = (ctx->style.flags & DNS_STYLEFLAG_YAML) != 0;
 
 	dns_name_init(&name);
 
 	do {
 		dns_ncache_current(rdataset, &name, &rds);
 		DNS_RDATASET_FOREACH(&rds) {
-			if ((ctx->style.flags & DNS_STYLEFLAG_INDENT) != 0 ||
-			    (ctx->style.flags & DNS_STYLEFLAG_YAML) != 0)
-			{
-				unsigned int i;
-				for (i = 0; i < ctx->indent.count; i++) {
-					CHECK(str_totext(ctx->indent.string,
-							 target));
-				}
-			}
-
-			if ((ctx->style.flags & DNS_STYLEFLAG_YAML) != 0) {
-				CHECK(str_totext("- '", target));
-				start = isc_buffer_used(target);
+			if (yaml) {
+				CHECK(ncache_summary_entry_yaml(&name, &rds,
+								omit_final_dot,
+								ctx, target));
 			} else {
-				CHECK(str_totext("; ", target));
+				CHECK(ncache_summary_entry(&name, &rds,
+							   omit_final_dot, ctx,
+							   target));
 			}
-
-			CHECK(dns_name_totext(
-				&name,
-				omit_final_dot ? DNS_NAME_OMITFINALDOT : 0,
-				target));
-			CHECK(str_totext(" ", target));
-			CHECK(dns_rdatatype_totext(rds.type, target));
-			if (rds.type == dns_rdatatype_rrsig) {
-				CHECK(str_totext(" ", target));
-				CHECK(dns_rdatatype_totext(rds.covers, target));
-				CHECK(str_totext(" ...", target));
-			} else {
-				dns_rdata_t rdata = DNS_RDATA_INIT;
-				dns_rdataset_current(&rds, &rdata);
-				CHECK(str_totext(" ", target));
-				CHECK(dns_rdata_tofmttext(&rdata, dns_rootname,
-							  0, 0, 0, " ",
-							  target));
-			}
-			if (start != NULL) {
-				RETERR(yaml_stringify(target, start));
-				CHECK(str_totext("\'", target));
-			}
-			CHECK(str_totext("\n", target));
 		}
 		dns_rdataset_disassociate(&rds);
 		result = dns_rdataset_next(rdataset);
@@ -556,12 +616,93 @@ cleanup:
 }
 
 /*
+ * Render 'rdataset' as a YAML sequence of flow mappings, one per record.
+ *
+ * Unlike the master file renderer this ignores the presentation style
+ * flags (column layout, field elision, unknown-format output):
+ * a machine-readable rendering always names every field of every record.
+ * The only styles that reach here are built from DNS_STYLEFLAG_YAML by
+ * dig, delv and mdig, none of which set those flags.
+ */
+static isc_result_t
+rdataset_totext_yaml(dns_rdataset_t *rdataset, const dns_name_t *name,
+		     dns_totext_ctx_t *ctx, bool omit_final_dot,
+		     isc_buffer_t *target) {
+	DNS_RDATASET_FOREACH(rdataset) {
+		char ttlbuf[64];
+		char *start = NULL;
+
+		RETERR(yaml_indent(ctx, target));
+		RETERR(str_totext("- {", target));
+
+		if (name != NULL) {
+			RETERR(str_totext("name: '", target));
+			start = isc_buffer_used(target);
+			RETERR(dns_name_totext(
+				name,
+				omit_final_dot ? DNS_NAME_OMITFINALDOT : 0,
+				target));
+			RETERR(yaml_endquote(target, start));
+			RETERR(str_totext(", ", target));
+		}
+
+		snprintf(ttlbuf, sizeof(ttlbuf), "ttl: %u", rdataset->ttl);
+		RETERR(str_totext(ttlbuf, target));
+
+		RETERR(str_totext(", class: ", target));
+		RETERR(dns_rdataclass_totext(rdataset->rdclass, target));
+
+		/*
+		 * A negative record has no type or rdata of its own: a
+		 * 'covered' key names the type it covers and a 'type' key
+		 * names the kind of negative response.
+		 */
+		if (rdataset->attributes.negative) {
+			RETERR(str_totext(", covered: ", target));
+			RETERR(dns_rdatatype_totext(rdataset->covers, target));
+
+			RETERR(str_totext(", type: ", target));
+			RETERR(str_totext(NXDOMAIN(rdataset) ? "NXDOMAIN"
+							     : "NXRRSET",
+					  target));
+			RETERR(str_totext(" }\n", target));
+
+			/*
+			 * Print a summary of the cached records which make
+			 * up the negative response.
+			 */
+			return ncache_summary(rdataset, omit_final_dot, ctx,
+					      target);
+		} else {
+			dns_rdata_t rdata = DNS_RDATA_INIT;
+
+			RETERR(str_totext(", rrtype: ", target));
+			RETERR(dns_rdatatype_totext(rdataset->type, target));
+
+			RETERR(str_totext(", rdata: '", target));
+			start = isc_buffer_used(target);
+			dns_rdataset_current(rdataset, &rdata);
+
+			RETERR(dns_rdata_tofmttext(
+				&rdata, ctx->origin, ctx->style.flags,
+				ctx->style.line_length -
+					ctx->style.rdata_column,
+				ctx->style.split_width, ctx->linebreak,
+				target));
+			RETERR(yaml_endquote(target, start));
+			RETERR(str_totext(" }\n", target));
+		}
+	}
+
+	return ISC_R_SUCCESS;
+}
+
+/*
  * Convert 'rdataset' to master file text format according to 'ctx',
  * storing the result in 'target'.  If 'owner_name' is NULL, it
  * is omitted; otherwise 'owner_name' must be valid and have at least
  * one label.
  */
-
 static isc_result_t
 rdataset_totext(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
 		dns_totext_ctx_t *ctx, bool omit_final_dot,
@@ -576,7 +717,6 @@ rdataset_totext(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
 	dns_fixedname_t fixed;
 	dns_name_t *name = NULL;
 	unsigned int i;
-	char *start = NULL;
 
 	REQUIRE(DNS_RDATASET_VALID(rdataset));
 
@@ -589,28 +729,27 @@ rdataset_totext(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
 		dns_rdataset_getownercase(rdataset, name);
 	}
 
+	if ((ctx->style.flags & DNS_STYLEFLAG_YAML) != 0) {
+		return rdataset_totext_yaml(rdataset, name, ctx, omit_final_dot,
+					    target);
+	}
+
 	DNS_RDATASET_FOREACH(rdataset) {
 		column = 0;
 
 		/*
 		 * Indent?
 		 */
-		if ((ctx->style.flags & DNS_STYLEFLAG_INDENT) != 0 ||
-		    (ctx->style.flags & DNS_STYLEFLAG_YAML) != 0)
-		{
+		if ((ctx->style.flags & DNS_STYLEFLAG_INDENT) != 0) {
 			for (i = 0; i < ctx->indent.count; i++) {
 				RETERR(str_totext(ctx->indent.string, target));
 			}
 		}
 
 		/*
-		 * YAML or comment prefix?
+		 * Comment prefix?
 		 */
-		if ((ctx->style.flags & DNS_STYLEFLAG_YAML) != 0) {
-			RETERR(str_totext("- '", target));
-			start = isc_buffer_used(target);
-		} else if ((ctx->style.flags & DNS_STYLEFLAG_COMMENTDATA) != 0)
-		{
+		if ((ctx->style.flags & DNS_STYLEFLAG_COMMENTDATA) != 0) {
 			RETERR(str_totext(";", target));
 		}
 
@@ -747,12 +886,7 @@ rdataset_totext(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
 			} else {
 				RETERR(str_totext(";-$NXRRSET", target));
 			}
-			if (start != NULL) {
-				RETERR(yaml_stringify(target, start));
-				RETERR(str_totext("'\n", target));
-			} else {
-				RETERR(str_totext("\n", target));
-			}
+			RETERR(str_totext("\n", target));
 
 			/*
 			 * Print a summary of the cached records which make
@@ -772,12 +906,7 @@ rdataset_totext(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
 					ctx->style.rdata_column,
 				ctx->style.split_width, ctx->linebreak,
 				target));
-			if (start != NULL) {
-				RETERR(yaml_stringify(target, start));
-				RETERR(str_totext("'\n", target));
-			} else {
-				RETERR(str_totext("\n", target));
-			}
+			RETERR(str_totext("\n", target));
 		}
 
 		first = false;
@@ -798,6 +927,40 @@ rdataset_totext(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
 }
 
 /*
+ * Print the name, type and class of an empty rdataset, such as those used
+ * to represent the question section of a DNS message, as a YAML flow
+ * mapping.
+ *
+ * Unlike the master file renderer this ignores the presentation style
+ * flags (column layout, field elision, unknown-format output): a
+ * machine-readable rendering always names every field of every record.
+ * The only styles that reach here are built from DNS_STYLEFLAG_YAML by
+ * dig, delv and mdig, none of which set those flags.
+ *
+ * The enclosing sequence is indented by the caller.
+ */
+static isc_result_t
+question_totext_yaml(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
+		     bool omit_final_dot, isc_buffer_t *target) {
+	char *start = NULL;
+
+	RETERR(str_totext("- {name: '", target));
+	start = isc_buffer_used(target);
+	RETERR(dns_name_totext(owner_name,
+			       omit_final_dot ? DNS_NAME_OMITFINALDOT : 0,
+			       target));
+	RETERR(yaml_endquote(target, start));
+
+	RETERR(str_totext(", class: ", target));
+	RETERR(dns_rdataclass_totext(rdataset->rdclass, target));
+
+	RETERR(str_totext(", rrtype: ", target));
+	RETERR(dns_rdatatype_totext(rdataset->type, target));
+
+	return str_totext(" }\n", target);
+}
+
+/*
  * Print the name, type, and class of an empty rdataset,
  * such as those used to represent the question section
  * of a DNS message.
@@ -808,23 +971,23 @@ question_totext(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
 		isc_buffer_t *target) {
 	unsigned int column;
 	isc_result_t result;
-	char *start = NULL;
 
 	REQUIRE(DNS_RDATASET_VALID(rdataset));
 	result = dns_rdataset_first(rdataset);
 	REQUIRE(result == ISC_R_NOMORE);
 
-	column = 0;
-
 	if ((ctx->style.flags & DNS_STYLEFLAG_YAML) != 0) {
-		RETERR(str_totext("- '", target));
-		start = isc_buffer_used(target);
+		return question_totext_yaml(rdataset, owner_name,
+					    omit_final_dot, target);
 	}
+
+	column = 0;
 
 	/* Owner name */
 	{
 		unsigned int name_start = target->used;
 		unsigned int opts = omit_final_dot ? DNS_NAME_OMITFINALDOT : 0;
+
 		RETERR(dns_name_totext(owner_name, opts, target));
 		column += target->used - name_start;
 	}
@@ -864,10 +1027,6 @@ question_totext(dns_rdataset_t *rdataset, const dns_name_t *owner_name,
 		column += (target->used - type_start);
 	}
 
-	if (start != NULL) {
-		RETERR(yaml_stringify(target, start));
-		RETERR(str_totext("\'", target));
-	}
 	RETERR(str_totext("\n", target));
 
 	return ISC_R_SUCCESS;
