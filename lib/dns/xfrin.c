@@ -664,8 +664,7 @@ ixfr_commit(dns_xfrin_t *xfr) {
 	}
 
 	dns_diff_init(xfr->mctx, &data->diff);
-	/* FIXME: Should we add dns_diff_move() */
-	ISC_LIST_MOVE(data->diff.tuples, xfr->diff.tuples);
+	dns_diff_appendlist(&data->diff, &xfr->diff);
 
 	(void)cds_wfcq_enqueue(&xfr->diff_head, &xfr->diff_tail,
 			       &data->wfcq_node);
