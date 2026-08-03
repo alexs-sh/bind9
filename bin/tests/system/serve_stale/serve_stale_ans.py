@@ -11,7 +11,7 @@ See the COPYRIGHT file distributed with this work for additional
 information regarding copyright ownership.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import dns.name
 import dns.rcode
@@ -51,6 +51,11 @@ def cname(owner: str, target: str, ttl: int) -> dns.rrset.RRset:
     return rrset(owner, ttl, dns.rdatatype.CNAME, target)
 
 
+# The delay before sending a response may either be fixed or determined at
+# response time by a callable.
+Delay = float | Callable[[], float]
+
+
 class StaticHandler(StaticResponseHandler):
     """
     A response handler answering with statically configured content.
@@ -70,7 +75,7 @@ class StaticHandler(StaticResponseHandler):
         authority: Sequence[dns.rrset.RRset] = (),
         additional: Sequence[dns.rrset.RRset] = (),
         rcode: dns.rcode.Rcode | None = None,
-        delay: float = 0.0,
+        delay: Delay = 0.0,
     ) -> None:
         if isinstance(qnames, str):
             qnames = [qnames]
@@ -110,6 +115,8 @@ class StaticHandler(StaticResponseHandler):
 
     @property
     def delay(self) -> float:
+        if callable(self._delay):
+            return self._delay()
         return self._delay
 
     def __str__(self) -> str:
@@ -123,7 +130,7 @@ def a_handler(
     name_prefix: str,
     owner: str,
     ttl: int = 300,
-    delay: float = 0.0,
+    delay: Delay = 0.0,
     address: str = "10.53.0.2",
 ) -> ResponseHandler:
     return StaticHandler(
@@ -169,7 +176,7 @@ def other_types_handler(
     qname_or_qnames: str | list[str],
     zone: str,
     ttl: int = 300,
-    delay: float = 0.0,
+    delay: Delay = 0.0,
 ) -> ResponseHandler:
     return StaticHandler(
         f"{name_prefix}OtherTypesHandler",
