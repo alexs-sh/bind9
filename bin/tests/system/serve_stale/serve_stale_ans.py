@@ -53,7 +53,7 @@ def cname(owner: str, target: str, ttl: int) -> dns.rrset.RRset:
 
 class StaticHandler(StaticResponseHandler):
     """
-    A StaticResponseHandler configured per instance instead of per subclass.
+    A response handler answering with statically configured content.
 
     Matches queries by QNAME (any QNAME when `qnames` is None) and optionally
     by QTYPE, and responds with the RRsets/RCODE/delay given to the
