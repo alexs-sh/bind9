@@ -31,8 +31,8 @@ def rrset(
     return dns.rrset.from_text(owner, ttl, dns.rdataclass.IN, rdtype, rdata)
 
 
-def soa(owner: str, ttl: int = 300) -> dns.rrset.RRset:
-    return rrset(owner, ttl, dns.rdatatype.SOA, ". . 0 0 0 0 300")
+def soa(owner: str, ttl: int = 300, minimum: int = 300) -> dns.rrset.RRset:
+    return rrset(owner, ttl, dns.rdatatype.SOA, f". . 0 0 0 0 {minimum}")
 
 
 def ns(owner: str, target: str, ttl: int = 300) -> dns.rrset.RRset:
