@@ -59,6 +59,20 @@ class NxdomainExampleHandler(QnameHandler, StaticResponseHandler):
     authority = [soa("example.", ttl=2)]
 
 
+# A negative answer that stays fresh for the whole run of a test, so that a
+# resolver refreshing it can only be doing so because it wrongly considers
+# the cached entry stale.
+class LongttlNodataExampleHandler(QnameHandler, StaticResponseHandler):
+    qnames = ["longttl-nodata.example."]
+    authority = [soa("example.", ttl=600, minimum=600)]
+
+
+class LongttlNxdomainExampleHandler(QnameHandler, StaticResponseHandler):
+    qnames = ["longttl-nxdomain.example."]
+    rcode = dns.rcode.NXDOMAIN
+    authority = [soa("example.", ttl=600, minimum=600)]
+
+
 class OthertypeExampleCaaHandler(QnameQtypeHandler, StaticResponseHandler):
     qnames = ["othertype.example."]
     qtypes = [dns.rdatatype.CAA]
@@ -96,6 +110,8 @@ def handlers(mode: Ans2Mode) -> list[ResponseHandler]:
         soa_handler("Example", "example."),
         other_types_handler("Example", ["example.", "ns.example."], "example."),
         other_types_handler("NodataExample", "nodata.example.", "example.", ttl=2),
+        LongttlNodataExampleHandler(),
+        LongttlNxdomainExampleHandler(),
         txt_handler(
             "DataExample",
             "data.example.",
