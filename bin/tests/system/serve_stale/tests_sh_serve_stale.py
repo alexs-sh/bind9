@@ -11,8 +11,6 @@
 
 import pytest
 
-import isctest.mark
-
 EXTRA_ARTIFACTS = pytest.mark.extra_artifacts(
     [
         "dig.out.*",
@@ -28,11 +26,7 @@ EXTRA_ARTIFACTS = pytest.mark.extra_artifacts(
     ]
 )
 
-pytestmark = [
-    isctest.mark.requires_net_dns,
-    isctest.mark.requires_time_hires,
-    EXTRA_ARTIFACTS,
-]
+pytestmark = EXTRA_ARTIFACTS
 
 
 @pytest.mark.flaky(max_runs=2)
