@@ -15,7 +15,9 @@ import dns.rcode
 
 from isctest.asyncserver import (
     ControllableAsyncDnsServer,
+    QnameHandler,
     ResponseHandler,
+    StaticResponseHandler,
     SwitchControlCommand,
 )
 
@@ -30,6 +32,10 @@ from ..serve_stale_ans import (
 ANS8_ADDR = "10.53.0.8"
 
 
+class TargetStaleFallbackHandler(QnameHandler, StaticResponseHandler):
+    qnames = ["target.stale."]
+
+
 def handlers(www_address: str) -> list[ResponseHandler]:
     return [
         soa_handler("TargetStale", "target.stale."),
@@ -40,11 +46,7 @@ def handlers(www_address: str) -> list[ResponseHandler]:
             address=ANS8_ADDR,
             in_answer=True,
         ),
-        other_types_handler(
-            "TargetStale",
-            "target.stale.",
-            "target.stale.",
-        ),
+        TargetStaleFallbackHandler(),
         a_handler(
             "NsTargetStale",
             "ns.target.stale.",
