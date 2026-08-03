@@ -211,7 +211,7 @@ def handlers(mode: Ans2Mode) -> list[ResponseHandler]:
         DataSlowTxtHandler(mode),
         DataSlowFallbackHandler(mode),
         soa_handler("SourceStale", "source.stale."),
-        ns_handler("SourceStale", "source.stale.", "ns.source.stale."),
+        ns_handler("SourceStale", "source.stale.", "ns.source.stale.", in_answer=True),
         SourceStaleFallbackHandler(),
         a_handler("NsSourceStale", "ns.source.stale."),
         other_types_handler("NsSourceStale", "ns.source.stale.", "source.stale."),
