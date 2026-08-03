@@ -28,7 +28,8 @@ ans2_control() {
 ans8_control() {
   control_name=$1
   shift
-  $DIG +time=1 +tries=1 -p "${PORT}" @10.53.0.8 "${control_name}.switch._control" TXT "$@" >/dev/null 2>&1 || true
+  $DIG +time=1 +tries=1 -p "${PORT}" @10.53.0.8 "${control_name}.switch._control" TXT "$@" >dig.out.ans8_control || return 1
+  grep "status: NOERROR" dig.out.ans8_control >/dev/null || return 1
 }
 
 ans2_control enable
