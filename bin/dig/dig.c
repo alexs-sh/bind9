@@ -206,6 +206,8 @@ help(void) {
 	       "                 +[no]crypto         (Control display of "
 	       "cryptographic\n"
 	       "                                      fields in records)\n"
+	       "                 +[no]deflag         (Request DELEG if "
+	       "available)\n"
 	       "                 +[no]defname        (Use search list "
 	       "(+[no]search))\n"
 	       "                 +[no]dns64prefix    (Get the DNS64 prefixes "
