@@ -11,7 +11,10 @@
 
 import time
 
+from dns.edns import EDECode
+
 import dns.message
+import dns.rdatatype
 
 import isctest
 
@@ -85,3 +88,28 @@ isc.org. 300 IN A 1.2.3.4
     msg = isctest.query.create("www.example.gooddname.example.net.", "A")
     res = isctest.query.udp(msg, "10.53.0.1")
     isctest.check.noerror(res)
+
+
+def test_resolver_any_nodata(ns1):
+    ns1.rndc("flush")
+
+    # A resolver pretends the ANY type does not exist and always
+    # answers with a NODATA response and EDE 21 (Not Supported); the
+    # SOA type is resolved in place of ANY.
+    msg = isctest.query.create("www.example.org.", "ANY")
+    res = isctest.query.udp(msg, "10.53.0.1")
+    isctest.check.noerror(res)
+    isctest.check.rr_count_eq(res.answer, 0)
+    isctest.check.ede(res, EDECode.NOT_SUPPORTED)
+
+    # ...including when the cache holds records for the queried name
+    msg = isctest.query.create("www.example.org.", "A")
+    res = isctest.query.udp(msg, "10.53.0.1")
+    isctest.check.noerror(res)
+    assert res.answer[0].rdtype == dns.rdatatype.A
+
+    msg = isctest.query.create("www.example.org.", "ANY")
+    res = isctest.query.udp(msg, "10.53.0.1")
+    isctest.check.noerror(res)
+    isctest.check.rr_count_eq(res.answer, 0)
+    isctest.check.ede(res, EDECode.NOT_SUPPORTED)
