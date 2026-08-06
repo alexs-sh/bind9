@@ -72,7 +72,7 @@ copy_rdataset(dns_rdataset_t *rdataset, isc_buffer_t *buffer) {
 		dns_rdataset_current(rdataset, &rdata);
 
 		dns_rdata_toregion(&rdata, &r);
-		INSIST(r.length <= 65535);
+		INSIST(r.length <= DNS_RDATA_MAXLENGTH);
 		isc_buffer_availableregion(buffer, &ar);
 		if (ar.length < 2) {
 			return ISC_R_NOSPACE;
@@ -103,7 +103,7 @@ dns_ncache_add(dns_message_t *message, dns_db_t *cache, dns_dbnode_t *node,
 	dns_rdata_t rdata[DNS_NCACHE_RDATA];
 	dns_rdataset_t ncrdataset;
 	dns_rdatalist_t ncrdatalist;
-	unsigned char data[65536];
+	unsigned char data[UINT16_MAX];
 	unsigned int next = 0;
 
 	/*
@@ -188,6 +188,16 @@ dns_ncache_add(dns_message_t *message, dns_db_t *cache, dns_dbnode_t *node,
 					}
 					dns_rdata_init(&rdata[next]);
 					isc_buffer_remainingregion(&buffer, &r);
+					/*
+					 * dns_rdata_t.length is 16 bits wide,
+					 * so a longer record would be silently
+					 * truncated here and would then pass
+					 * the size checks in
+					 * dns_rdataslab_fromrdataset().
+					 */
+					if (r.length > DNS_RDATA_MAXLENGTH) {
+						return ISC_R_NOSPACE;
+					}
 					rdata[next].data = r.base;
 					rdata[next].length = r.length;
 					rdata[next].rdclass =
