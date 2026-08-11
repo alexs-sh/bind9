@@ -238,9 +238,7 @@ gssapi_compare(const dst_key_t *key1, const dst_key_t *key2) {
 }
 
 static isc_result_t
-gssapi_generate(dst_key_t *key, int unused, void (*callback)(int)) {
-	UNUSED(key);
-	UNUSED(unused);
+gssapi_generate(dst_key_t *key ISC_ATTR_UNUSED, void (*callback)(int)) {
 	UNUSED(callback);
 
 	/* No idea */
@@ -264,10 +262,9 @@ static isc_result_t
 gssapi_restore(dst_key_t *key, const char *keystr) {
 	OM_uint32 major, minor;
 	unsigned int len;
-	isc_buffer_t *b = NULL;
+	auto_isc_buffer_t *b = NULL;
 	isc_region_t r;
 	gss_buffer_desc gssbuffer;
-	isc_result_t result;
 
 	len = strlen(keystr);
 	if ((len % 4) != 0U) {
@@ -278,22 +275,16 @@ gssapi_restore(dst_key_t *key, const char *keystr) {
 
 	isc_buffer_allocate(key->mctx, &b, len);
 
-	result = isc_base64_decodestring(keystr, b);
-	if (result != ISC_R_SUCCESS) {
-		isc_buffer_free(&b);
-		return result;
-	}
+	RETERR(isc_base64_decodestring(keystr, b));
 
 	isc_buffer_remainingregion(b, &r);
 	REGION_TO_GBUFFER(r, gssbuffer);
 	major = gss_import_sec_context(&minor, &gssbuffer,
 				       (gss_ctx_id_t *)&key->keydata.gssctx);
 	if (major != GSS_S_COMPLETE) {
-		isc_buffer_free(&b);
 		return ISC_R_FAILURE;
 	}
 
-	isc_buffer_free(&b);
 	return ISC_R_SUCCESS;
 }
 
