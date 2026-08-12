@@ -137,7 +137,7 @@ main(int argc, char **argv) {
 	}
 
 #define PROGCMP(X) \
-	(strcasecmp(prog_name, X) == 0 || strcasecmp(prog_name, X ".exe") == 0)
+	(strncasecmp(prog_name, X, strlen(X)) == 0)
 
 	if (PROGCMP("named-checkzone")) {
 		progmode = progmode_check;

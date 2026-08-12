@@ -113,7 +113,7 @@ main(int argc, char **argv) {
 	}
 
 #define PROGCMP(X) \
-	(strcasecmp(progname, X) == 0 || strcasecmp(progname, X ".exe") == 0)
+	(strncasecmp(progname, X, strlen(X)) == 0)
 
 	if (PROGCMP("tsig-keygen")) {
 		progmode = progmode_keygen;
