@@ -17,23 +17,39 @@
 
 void
 dns_fixedname_init(dns_fixedname_t *fixed) {
-	dns_name_init(&fixed->name);
+	dns_linkedname_init(&fixed->name_wl);
 	isc_buffer_init(&fixed->buffer, fixed->data, DNS_NAME_MAXWIRE);
-	dns_name_setbuffer(&fixed->name, &fixed->buffer);
+	dns_name_setbuffer(dns_name(&fixed->name_wl), &fixed->buffer);
 }
 
 void
 dns_fixedname_invalidate(dns_fixedname_t *fixed) {
-	dns_name_invalidate(&fixed->name);
+	dns_name_invalidate(dns_name(&fixed->name_wl));
 }
 
 dns_name_t *
 dns_fixedname_name(dns_fixedname_t *fixed) {
-	return &fixed->name;
+	return dns__linkedname_name(&fixed->name_wl);
+}
+
+const dns_name_t *
+dns_fixedname_name_const(const dns_fixedname_t *fixed) {
+	return dns__linkedname_name_const(&fixed->name_wl);
 }
 
 dns_name_t *
 dns_fixedname_initname(dns_fixedname_t *fixed) {
 	dns_fixedname_init(fixed);
 	return dns_fixedname_name(fixed);
+}
+
+dns_linkedname_t *
+dns_fixedname_linkedname(dns_fixedname_t *fixed) {
+	return &fixed->name_wl;
+}
+
+dns_linkedname_t *
+dns_fixedname_initlinkedname(dns_fixedname_t *fixed) {
+	dns_fixedname_init(fixed);
+	return dns_fixedname_linkedname(fixed);
 }

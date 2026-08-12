@@ -65,6 +65,7 @@
 
 #include <inttypes.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 
 #include <isc/attributes.h>
@@ -88,35 +89,68 @@
  *** Types
  ***/
 
+typedef struct dns_name_attrs {
+	bool absolute	  : 1; /*%< Used by name.c */
+	bool readonly	  : 1; /*%< Used by name.c */
+	bool dynamic	  : 1; /*%< Used by name.c */
+	bool nocompress	  : 1; /*%< Used by name.c */
+	bool cache	  : 1; /*%< Used by resolver. */
+	bool answer	  : 1; /*%< Used by resolver. */
+	bool ncache	  : 1; /*%< Used by resolver. */
+	bool chaining	  : 1; /*%< Used by resolver. */
+	bool chase	  : 1; /*%< Used by resolver. */
+	bool wildcard	  : 1; /*%< Used by server. */
+	bool prerequisite : 1; /*%< Used by client. */
+	bool update	  : 1; /*%< Used by client. */
+	bool hasupdaterec : 1; /*%< Used by client. */
+} dns_name_attrs_t;
+
+#define DNS_NAME_COMMON              \
+	uint32_t	 magic;      \
+	uint8_t		 length;     \
+	dns_name_attrs_t attributes; \
+	uint8_t		*ndata;      \
+	isc_buffer_t	*buffer
+
 /*%
  * Clients are strongly discouraged from using this type directly,  with
- * the exception of the 'link' and 'list' fields which may be used directly
- * for whatever purpose the client desires.
+ * the exception of 'attributes'.
  */
 struct dns_name {
-	unsigned int magic;
-	uint8_t	     length;
-	struct dns_name_attrs {
-		bool absolute	  : 1; /*%< Used by name.c */
-		bool readonly	  : 1; /*%< Used by name.c */
-		bool dynamic	  : 1; /*%< Used by name.c */
-		bool nocompress	  : 1; /*%< Used by name.c */
-		bool cache	  : 1; /*%< Used by resolver. */
-		bool answer	  : 1; /*%< Used by resolver. */
-		bool ncache	  : 1; /*%< Used by resolver. */
-		bool chaining	  : 1; /*%< Used by resolver. */
-		bool chase	  : 1; /*%< Used by resolver. */
-		bool wildcard	  : 1; /*%< Used by server. */
-		bool prerequisite : 1; /*%< Used by client. */
-		bool update	  : 1; /*%< Used by client. */
-		bool hasupdaterec : 1; /*%< Used by client. */
-	} attributes;
-	unsigned char *ndata;
-	isc_buffer_t  *buffer;
-	ISC_LINK(dns_name_t) link;
+	DNS_NAME_COMMON;
+};
+
+/*%
+ * Use for names that will be living on lists and/or in hash tables.
+ * (Note that the magic number field is the same as for dns_name.)
+ */
+struct dns_linkedname {
+	DNS_NAME_COMMON;
+	ISC_LINK(dns_linkedname_t) link;
 	ISC_LIST(dns_rdataset_t) list;
 	isc_hashmap_t *hashmap;
 };
+
+static inline dns_name_t *
+dns__linkedname_name(dns_linkedname_t *nwl) {
+	return nwl != NULL ? (dns_name_t *)nwl : NULL;
+}
+
+static inline const dns_name_t *
+dns__linkedname_name_const(const dns_linkedname_t *nwl) {
+	return nwl != NULL ? (const dns_name_t *)nwl : NULL;
+}
+
+dns_name_t *
+dns_fixedname_name(dns_fixedname_t *fixed);
+
+const dns_name_t *
+dns_fixedname_name_const(const dns_fixedname_t *fixed);
+
+static inline const dns_name_t *
+dns_name__readonly_arg(const dns_name_t *name) {
+	return name;
+}
 
 #define DNS_NAME_MAGIC	  ISC_MAGIC('D', 'N', 'S', 'n')
 #define DNS_NAME_VALID(n) ISC_MAGIC_VALID(n, DNS_NAME_MAGIC)
@@ -165,11 +199,32 @@ extern const dns_name_t *dns_inaddrarpa;
 		.ndata = (__ndata),                 \
 		.length = (sizeof(__ndata) - 1),    \
 		.attributes = { .readonly = true }, \
+	}
+
+#define DNS_NAME_INITABSOLUTE(__ndata)                                \
+	{                                                             \
+		.magic = DNS_NAME_MAGIC,                              \
+		.ndata = (__ndata),                                   \
+		.length = sizeof(__ndata),                            \
+		.attributes = { .readonly = true, .absolute = true }, \
+	}
+
+#define DNS_NAME_INITEMPTY { .magic = DNS_NAME_MAGIC }
+
+/*%<
+ * These are similar macros for initializing dns_linkedname structures.
+ */
+#define DNS_LINKEDNAME_INITNONABSOLUTE(__ndata)     \
+	{                                           \
+		.magic = DNS_NAME_MAGIC,            \
+		.ndata = (__ndata),                 \
+		.length = (sizeof(__ndata) - 1),    \
+		.attributes = { .readonly = true }, \
 		.link = ISC_LINK_INITIALIZER,       \
 		.list = ISC_LIST_INITIALIZER,       \
 	}
 
-#define DNS_NAME_INITABSOLUTE(__ndata)                                \
+#define DNS_LINKEDNAME_INITABSOLUTE(__ndata)                          \
 	{                                                             \
 		.magic = DNS_NAME_MAGIC,                              \
 		.ndata = (__ndata),                                   \
@@ -179,10 +234,12 @@ extern const dns_name_t *dns_inaddrarpa;
 		.list = ISC_LIST_INITIALIZER,                         \
 	}
 
-#define DNS_NAME_INITEMPTY              \
-	{ .magic = DNS_NAME_MAGIC,      \
-	  .link = ISC_LINK_INITIALIZER, \
-	  .list = ISC_LIST_INITIALIZER }
+#define DNS_LINKEDNAME_INITEMPTY              \
+	{                                     \
+		.magic = DNS_NAME_MAGIC,      \
+		.link = ISC_LINK_INITIALIZER, \
+		.list = ISC_LIST_INITIALIZER, \
+	}
 
 /*%
  * Standard sizes of a wire format name
@@ -209,8 +266,6 @@ static inline void
 dns_name_init(dns_name_t *name) {
 	*name = (dns_name_t){
 		.magic = DNS_NAME_MAGIC,
-		.link = ISC_LINK_INITIALIZER,
-		.list = ISC_LIST_INITIALIZER,
 	};
 }
 /*%<
@@ -269,7 +324,6 @@ dns_name_invalidate(dns_name_t *name) {
 	name->length = 0;
 	name->attributes = (struct dns_name_attrs){};
 	name->buffer = NULL;
-	ISC_LINK_INIT(name, link);
 }
 /*%<
  * Make 'name' invalid.
@@ -288,6 +342,28 @@ bool
 dns_name_isvalid(const dns_name_t *name);
 /*%<
  * Check whether 'name' points to a valid dns_name
+ */
+
+static inline void
+dns_linkedname_init(dns_linkedname_t *name) {
+	dns_name_init((dns_name_t *)name);
+	ISC_LINK_INIT(name, link);
+	ISC_LIST_INIT(name->list);
+	name->hashmap = NULL;
+}
+/*%<
+ * Initialize 'name' as a dns_linkedname_t.
+ */
+
+static inline void
+dns_linkedname_invalidate(dns_linkedname_t *name) {
+	dns_name_invalidate((dns_name_t *)name);
+	ISC_LINK_INIT(name, link);
+	ISC_LIST_INIT(name->list);
+	name->hashmap = NULL;
+}
+/*%<
+ * Make dns_linkedname_t 'name' invalid.
  */
 
 /***
@@ -343,7 +419,7 @@ dns_name_hasbuffer(const dns_name_t *name);
  ***/
 
 bool
-dns_name_isabsolute(const dns_name_t *name);
+dns_name__isabsolute(const dns_name_t *name);
 /*%<
  * Does 'name' end in the root label?
  *
@@ -356,7 +432,7 @@ dns_name_isabsolute(const dns_name_t *name);
  */
 
 bool
-dns_name_iswildcard(const dns_name_t *name);
+dns_name__iswildcard(const dns_name_t *name);
 /*%<
  * Is 'name' a wildcard name?
  *
@@ -371,7 +447,7 @@ dns_name_iswildcard(const dns_name_t *name);
  */
 
 uint32_t
-dns_name_hash(const dns_name_t *name);
+dns_name__hash(const dns_name_t *name);
 /*%<
  * Provide a hash value for 'name'.
  *
@@ -391,8 +467,8 @@ dns_name_hash(const dns_name_t *name);
  ***/
 
 dns_namereln_t
-dns_name_fullcompare(const dns_name_t *name1, const dns_name_t *name2,
-		     int *orderp, unsigned int *nlabelsp);
+dns_name__fullcompare(const dns_name_t *name1, const dns_name_t *name2,
+		      int *orderp, unsigned int *nlabelsp);
 /*%<
  * Determine the relative ordering under the DNSSEC order relation of
  * 'name1' and 'name2', and also determine the hierarchical
@@ -435,7 +511,7 @@ dns_name_fullcompare(const dns_name_t *name1, const dns_name_t *name2,
  */
 
 int
-dns_name_compare(const dns_name_t *name1, const dns_name_t *name2);
+dns_name__compare(const dns_name_t *name1, const dns_name_t *name2);
 /*%<
  * Determine the relative ordering under the DNSSEC order relation of
  * 'name1' and 'name2'.
@@ -459,7 +535,7 @@ dns_name_compare(const dns_name_t *name1, const dns_name_t *name2);
  */
 
 bool
-dns_name_equal(const dns_name_t *name1, const dns_name_t *name2);
+dns_name__equal(const dns_name_t *name1, const dns_name_t *name2);
 /*%<
  * Are 'name1' and 'name2' equal?
  *
@@ -512,7 +588,7 @@ dns_name_rdatacompare(const dns_name_t *name1, const dns_name_t *name2);
  */
 
 bool
-dns_name_issubdomain(const dns_name_t *name1, const dns_name_t *name2);
+dns_name__issubdomain(const dns_name_t *name1, const dns_name_t *name2);
 /*%<
  * Is 'name1' a subdomain of 'name2'?
  *
@@ -592,7 +668,7 @@ dns_name_offsets(const dns_name_t *name, dns_offsets_t offsets);
  */
 
 static inline uint8_t
-dns_name_countlabels(const dns_name_t *name) {
+dns_name__countlabels(const dns_name_t *name) {
 	REQUIRE(DNS_NAME_VALID(name));
 
 	return dns_name_offsets(name, NULL);
@@ -632,8 +708,8 @@ dns_name_getlabel(const dns_name_t *name, unsigned int n, dns_label_t *label);
  */
 
 void
-dns_name_getlabelsequence(const dns_name_t *source, unsigned int first,
-			  unsigned int n, dns_name_t *target);
+dns_name__getlabelsequence(const dns_name_t *source, unsigned int first,
+			   unsigned int n, dns_name_t *target);
 /*%<
  * Make 'target' refer to the 'n' labels including and following 'first'
  * in 'source'.
@@ -656,7 +732,7 @@ dns_name_getlabelsequence(const dns_name_t *source, unsigned int first,
  */
 
 void
-dns_name_clone(const dns_name_t *source, dns_name_t *target);
+dns_name__clone(const dns_name_t *source, dns_name_t *target);
 /*%<
  * Make 'target' refer to the same name as 'source'.
  *
@@ -702,7 +778,7 @@ dns_name_fromregion(dns_name_t *name, const isc_region_t *r);
  */
 
 static inline void
-dns_name_toregion(const dns_name_t *name, isc_region_t *r) {
+dns_name__toregion(const dns_name_t *name, isc_region_t *r) {
 	REQUIRE(DNS_NAME_VALID(name));
 	REQUIRE(r != NULL);
 
@@ -885,8 +961,8 @@ dns_name_wirefromtext(isc_buffer_t *source, const dns_name_t *origin,
 #define DNS_NAME_QUOTED	      0x04U /* minimal escaping within double quotes */
 
 isc_result_t
-dns_name_totext(const dns_name_t *name, unsigned int options,
-		isc_buffer_t *target);
+dns_name__totext(const dns_name_t *name, unsigned int options,
+		 isc_buffer_t *target);
 /*%<
  * Convert 'name' into text format, storing the result in 'target'.
  *
@@ -1021,8 +1097,8 @@ dns_name_concatenate(const dns_name_t *prefix, const dns_name_t *suffix,
  */
 
 static inline void
-dns_name_split(const dns_name_t *name, unsigned int suffixlabels,
-	       dns_name_t *prefix, dns_name_t *suffix) {
+dns_name__split(const dns_name_t *name, unsigned int suffixlabels,
+		dns_name_t *prefix, dns_name_t *suffix) {
 	REQUIRE(DNS_NAME_VALID(name));
 	REQUIRE(suffixlabels > 0);
 	REQUIRE(prefix != NULL || suffix != NULL);
@@ -1031,16 +1107,16 @@ dns_name_split(const dns_name_t *name, unsigned int suffixlabels,
 	REQUIRE(suffix == NULL ||
 		(DNS_NAME_VALID(suffix) && DNS_NAME_BINDABLE(suffix)));
 
-	uint8_t labels = dns_name_countlabels(name);
+	uint8_t labels = dns_name__countlabels(name);
 	INSIST(suffixlabels <= labels);
 
 	if (prefix != NULL) {
-		dns_name_getlabelsequence(name, 0, labels - suffixlabels,
-					  prefix);
+		dns_name__getlabelsequence(name, 0, labels - suffixlabels,
+					   prefix);
 	}
 	if (suffix != NULL) {
-		dns_name_getlabelsequence(name, labels - suffixlabels,
-					  suffixlabels, suffix);
+		dns_name__getlabelsequence(name, labels - suffixlabels,
+					   suffixlabels, suffix);
 	}
 }
 /*%<
@@ -1088,7 +1164,7 @@ dns_name_split(const dns_name_t *name, unsigned int suffixlabels,
  */
 
 void
-dns_name_dup(const dns_name_t *source, isc_mem_t *mctx, dns_name_t *target);
+dns_name__dup(const dns_name_t *source, isc_mem_t *mctx, dns_name_t *target);
 /*%<
  * Make 'target' a dynamically allocated copy of 'source'.
  *
@@ -1116,6 +1192,17 @@ dns_name_free(dns_name_t *name, isc_mem_t *mctx);
  *
  *\li	All dynamic resources used by 'name' are freed and the name is
  *	invalidated.
+ */
+
+static inline void
+dns_linkedname_free(dns_linkedname_t *nwl, isc_mem_t *mctx) {
+	REQUIRE(DNS_NAME_VALID(nwl));
+	REQUIRE(nwl->attributes.dynamic);
+	isc_mem_put(mctx, nwl->ndata, nwl->length);
+	dns_linkedname_invalidate(nwl);
+}
+/*%<
+ * Free 'nwl' and make the dns_linkedname_t invalid.
  */
 
 isc_result_t
@@ -1146,7 +1233,7 @@ dns_name_digest(const dns_name_t *name, dns_digestfunc_t digest, void *arg);
  */
 
 bool
-dns_name_dynamic(const dns_name_t *name);
+dns_name__dynamic(const dns_name_t *name);
 /*%<
  * Returns whether there is dynamic memory associated with this name.
  *
@@ -1178,7 +1265,7 @@ dns_name_print(const dns_name_t *name, FILE *stream);
  */
 
 void
-dns_name_format(const dns_name_t *name, char *cp, unsigned int size);
+dns_name__format(const dns_name_t *name, char *cp, unsigned int size);
 /*%<
  * Format 'name' as text appropriate for use in log messages.
  *
@@ -1269,7 +1356,7 @@ dns_name_settotextfilter(dns_name_totextfilter_t *proc);
  */
 
 void
-dns_name_copy(const dns_name_t *source, dns_name_t *dest);
+dns_name__copy(const dns_name_t *source, dns_name_t *dest);
 /*%<
  * Copies the name in 'source' into 'dest'.  The name data is copied to
  * the dedicated buffer for 'dest'. (If copying to a name that doesn't
@@ -1303,7 +1390,7 @@ dns_name_ismailbox(const dns_name_t *name);
  */
 
 bool
-dns_name_internalwildcard(const dns_name_t *name);
+dns_name__internalwildcard(const dns_name_t *name);
 /*%<
  * Return true if 'name' contains a internal wildcard name.
  *
@@ -1330,7 +1417,7 @@ dns_name_isula(const dns_name_t *owner);
  */
 
 bool
-dns_name_istat(const dns_name_t *name);
+dns_name__istat(const dns_name_t *name);
 /*%<
  * Determine if 'name' is a potential 'trust-anchor-telemetry' name.
  */
@@ -1343,14 +1430,14 @@ dns_name_isdnssvcb(const dns_name_t *name);
  */
 
 size_t
-dns_name_size(const dns_name_t *name);
+dns_name__size(const dns_name_t *name);
 /*%<
  * Return the amount of dynamically allocated memory associated with
  * 'name' (which is 0 if 'name' is not dynamic).
  */
 
 bool
-dns_name_israd(const dns_name_t *name, const dns_name_t *rad);
+dns_name__israd(const dns_name_t *name, const dns_name_t *rad);
 /*%<
  * Determine whether 'name' matches the prescribed format of a
  * DNS error-reporting name:
@@ -1364,3 +1451,71 @@ dns_name_israd(const dns_name_t *name, const dns_name_t *rad);
  * Requires:
  * \li	'name' to be valid.
  */
+
+#define DNS_NAME__RO_ARG(arg)                                         \
+	_Generic((arg),                                               \
+		dns_name_t *: dns_name__readonly_arg,                 \
+		const dns_name_t *: dns_name__readonly_arg,           \
+		dns_linkedname_t *: dns__linkedname_name,             \
+		const dns_linkedname_t *: dns__linkedname_name_const, \
+		dns_fixedname_t *: dns_fixedname_name,                \
+		const dns_fixedname_t *: dns_fixedname_name_const)(arg)
+
+#define dns_name(source)       DNS_NAME__RO_ARG(source)
+#define dns_name_const(source) DNS_NAME__RO_ARG(source)
+
+#define dns_name_clone(source, target) \
+	dns_name__clone(DNS_NAME__RO_ARG(source), target)
+
+#define dns_name_dup(source, mctx, target) \
+	dns_name__dup(DNS_NAME__RO_ARG(source), mctx, target)
+
+#define dns_name_copy(source, dest) \
+	dns_name__copy(DNS_NAME__RO_ARG(source), dest)
+
+#define dns_name_isabsolute(name) dns_name__isabsolute(DNS_NAME__RO_ARG(name))
+
+#define dns_name_iswildcard(name) dns_name__iswildcard(DNS_NAME__RO_ARG(name))
+
+#define dns_name_hash(name) dns_name__hash(DNS_NAME__RO_ARG(name))
+
+#define dns_name_fullcompare(name1, name2, orderp, nlabelsp) \
+	dns_name__fullcompare(DNS_NAME__RO_ARG(name1),       \
+			      DNS_NAME__RO_ARG(name2), orderp, nlabelsp)
+
+#define dns_name_compare(name1, name2) \
+	dns_name__compare(DNS_NAME__RO_ARG(name1), DNS_NAME__RO_ARG(name2))
+
+#define dns_name_equal(name1, name2) \
+	dns_name__equal(DNS_NAME__RO_ARG(name1), DNS_NAME__RO_ARG(name2))
+
+#define dns_name_issubdomain(name1, name2) \
+	dns_name__issubdomain(DNS_NAME__RO_ARG(name1), DNS_NAME__RO_ARG(name2))
+
+#define dns_name_countlabels(name) dns_name__countlabels(DNS_NAME__RO_ARG(name))
+
+#define dns_name_toregion(name, r) dns_name__toregion(DNS_NAME__RO_ARG(name), r)
+
+#define dns_name_totext(name, options, target) \
+	dns_name__totext(DNS_NAME__RO_ARG(name), options, target)
+
+#define dns_name_dynamic(name) dns_name__dynamic(DNS_NAME__RO_ARG(name))
+
+#define dns_name_format(name, cp, size) \
+	dns_name__format(DNS_NAME__RO_ARG(name), cp, size)
+
+#define dns_name_internalwildcard(name) \
+	dns_name__internalwildcard(DNS_NAME__RO_ARG(name))
+
+#define dns_name_istat(name) dns_name__istat(DNS_NAME__RO_ARG(name))
+
+#define dns_name_size(name) dns_name__size(DNS_NAME__RO_ARG(name))
+
+#define dns_name_israd(name, rad) \
+	dns_name__israd(DNS_NAME__RO_ARG(name), DNS_NAME__RO_ARG(rad))
+
+#define dns_name_split(name, suffixlabels, prefix, suffix) \
+	dns_name__split(DNS_NAME__RO_ARG(name), suffixlabels, prefix, suffix)
+
+#define dns_name_getlabelsequence(name, first, n, target) \
+	dns_name__getlabelsequence(DNS_NAME__RO_ARG(name), first, n, target)

@@ -264,8 +264,7 @@ dns_nsec3_hashname(dns_fixedname_t *result,
 
 	/* convert the hex to a domain name */
 	dns_fixedname_init(result);
-	return dns_name_fromtext(dns_fixedname_name(result), &namebuffer,
-				 origin, 0);
+	return dns_name_fromtext(dns_name(result), &namebuffer, origin, 0);
 }
 
 unsigned int
@@ -1295,8 +1294,8 @@ deleteit(dns_db_t *db, dns_dbversion_t *ver, const dns_name_t *name,
 
 	result = dns_db_find(db, name, ver, dns_rdatatype_any,
 			     DNS_DBFIND_GLUEOK | DNS_DBFIND_NOWILD,
-			     (isc_stdtime_t)0, NULL,
-			     dns_fixedname_name(&foundname), NULL, NULL);
+			     (isc_stdtime_t)0, NULL, dns_name(&foundname), NULL,
+			     NULL);
 	if (result == DNS_R_EMPTYNAME || result == ISC_R_SUCCESS ||
 	    result == DNS_R_ZONECUT)
 	{
@@ -1771,12 +1770,12 @@ dns_nsec3_maxiterations(void) {
 }
 
 isc_result_t
-dns_nsec3_noexistnodata(dns_rdatatype_t type, const dns_name_t *name,
-			const dns_name_t *nsec3name, dns_rdataset_t *nsec3set,
-			dns_name_t *zonename, bool *exists, bool *data,
-			bool *optout, bool *unknown, bool *setnearest,
-			dns_name_t *closest, dns_name_t *nearest,
-			dns_nseclog_t logit, void *arg) {
+dns__nsec3_noexistnodata(dns_rdatatype_t type, const dns_name_t *name,
+			 const dns_name_t *nsec3name, dns_rdataset_t *nsec3set,
+			 dns_name_t *zonename, bool *exists, bool *data,
+			 bool *optout, bool *unknown, bool *setnearest,
+			 dns_name_t *closest, dns_name_t *nearest,
+			 dns_nseclog_t logit, void *arg) {
 	char namebuf[DNS_NAME_FORMATSIZE];
 	dns_fixedname_t fzone;
 	dns_fixedname_t qfixed;

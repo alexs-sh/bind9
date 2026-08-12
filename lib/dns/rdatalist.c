@@ -168,7 +168,7 @@ dns__rdatalist_count(dns_rdataset_t *rdataset) {
 }
 
 isc_result_t
-dns__rdatalist_addnoqname(dns_rdataset_t *rdataset, dns_name_t *name) {
+dns__rdatalist_addnoqname(dns_rdataset_t *rdataset, dns_linkedname_t *name) {
 	dns_rdataset_t *neg = NULL;
 	dns_rdataset_t *negsig = NULL;
 	dns_ttl_t ttl;
@@ -221,7 +221,7 @@ dns__rdatalist_getnoqname(dns_rdataset_t *rdataset, dns_name_t *name,
 	dns_rdataclass_t rdclass;
 	dns_rdataset_t *tneg = NULL;
 	dns_rdataset_t *tnegsig = NULL;
-	dns_name_t *noqname = NULL;
+	dns_linkedname_t *noqname = NULL;
 
 	REQUIRE(rdataset != NULL);
 	REQUIRE(rdataset->attributes.noqname);
