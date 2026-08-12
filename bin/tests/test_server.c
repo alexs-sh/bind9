@@ -13,13 +13,13 @@
 
 #include <getopt.h>
 #include <netinet/in.h>
-#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <strings.h>
 
 #include <isc/lib.h>
+#include <isc/loop.h>
 #include <isc/managers.h>
 #include <isc/mem.h>
 #include <isc/netaddr.h>
@@ -177,27 +177,18 @@ teardown(void) {
 }
 
 static void
-test_server_yield(void) {
-	sigset_t sset;
-	int sig;
-
-	RUNTIME_CHECK(sigemptyset(&sset) == 0);
-	RUNTIME_CHECK(sigaddset(&sset, SIGHUP) == 0);
-	RUNTIME_CHECK(sigaddset(&sset, SIGINT) == 0);
-	RUNTIME_CHECK(sigaddset(&sset, SIGTERM) == 0);
-	RUNTIME_CHECK(sigwait(&sset, &sig) == 0);
-
-	fprintf(stderr, "Shutting down...\n");
-}
-
-static void
 read_cb(isc_nmhandle_t *handle, isc_result_t eresult, isc_region_t *region,
-	void *cbarg) {
+	void *cbarg ISC_ATTR_UNUSED) {
 	isc_region_t *reply = NULL;
 
 	REQUIRE(handle != NULL);
-	REQUIRE(eresult == ISC_R_SUCCESS);
-	UNUSED(cbarg);
+
+	if (eresult != ISC_R_SUCCESS) {
+		/* client disconnected or the read was canceled at shutdown */
+		fprintf(stderr, "read callback failed with %s\n",
+			isc_result_toid(eresult));
+		return;
+	}
 
 	fprintf(stderr, "RECEIVED %u bytes\n", region->length);
 
@@ -216,11 +207,11 @@ read_cb(isc_nmhandle_t *handle, isc_result_t eresult, isc_region_t *region,
 }
 
 static void
-send_cb(isc_nmhandle_t *handle, isc_result_t eresult, void *cbarg) {
+send_cb(isc_nmhandle_t *handle, isc_result_t eresult ISC_ATTR_UNUSED,
+	void *cbarg) {
 	isc_region_t *reply = cbarg;
 
 	REQUIRE(handle != NULL);
-	REQUIRE(eresult == ISC_R_SUCCESS);
 
 	isc_mem_put(isc_g_mctx, cbarg, sizeof(isc_region_t) + reply->length);
 }
@@ -234,10 +225,13 @@ accept_cb(isc_nmhandle_t *handle, isc_result_t eresult, void *cbarg) {
 	return ISC_R_SUCCESS;
 }
 
+static isc_nmsocket_t *sock = NULL;
+
 static void
-run(void) {
+run_cb(void *arg) {
 	isc_result_t result;
-	isc_nmsocket_t *sock = NULL;
+
+	UNUSED(arg);
 
 	switch (protocol) {
 	case UDP:
@@ -281,11 +275,21 @@ run(void) {
 		UNREACHABLE();
 	}
 	REQUIRE(result == ISC_R_SUCCESS);
+}
 
-	test_server_yield();
+static void
+stop_cb(void *arg) {
+	UNUSED(arg);
 
 	isc_nm_stoplistening(sock);
 	isc_nmsocket_close(&sock);
+}
+
+static void
+run(void) {
+	isc_loop_setup(isc_loop_main(), run_cb, NULL);
+	isc_loop_teardown(isc_loop_main(), stop_cb, NULL);
+	isc_loopmgr_run();
 }
 
 int
