@@ -64,6 +64,14 @@ copy_rdataset(dns_rdataset_t *rdataset, isc_buffer_t *buffer) {
 		return ISC_R_NOSPACE;
 	}
 	count = dns_rdataset_count(rdataset);
+
+	/*
+	 * Reject duplicate singleton records.
+	 */
+	if (dns_rdatatype_issingleton(rdataset->type) && count != 1) {
+		return DNS_R_TOOMANYRECORDS;
+	}
+
 	INSIST(count <= 65535);
 	isc_buffer_putuint16(buffer, (uint16_t)count);
 
