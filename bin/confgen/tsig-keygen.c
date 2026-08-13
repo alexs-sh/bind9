@@ -93,6 +93,8 @@ main(int argc, char **argv) {
 	char *keybuf = NULL;
 	dns_secalg_t alg = DST_ALG_HMACSHA256;
 	const char *algname;
+	const char tsigname[] = "tsig-keygen";
+	const char ddnsname[] = "ddns-confgen";
 	int keysize = 256;
 	int len = 0;
 	int ch;
@@ -100,10 +102,14 @@ main(int argc, char **argv) {
 
 	isc_commandline_init(argc, argv);
 
-	if (strcasecmp(isc_commandline_progname, "tsig-keygen") == 0) {
+	if (strncasecmp(isc_commandline_progname, tsigname,
+			sizeof(tsigname) - 1) == 0)
+	{
 		progmode = progmode_keygen;
 		quiet = true;
-	} else if (strcasecmp(isc_commandline_progname, "ddns-confgen") == 0) {
+	} else if (strncasecmp(isc_commandline_progname, ddnsname,
+			       sizeof(ddnsname) - 1) == 0)
+	{
 		progmode = progmode_confgen;
 	} else {
 		UNREACHABLE();

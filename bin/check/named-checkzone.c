@@ -100,6 +100,8 @@ main(int argc, char **argv) {
 	const char *workdir = NULL;
 	const char *inputformatstr = NULL;
 	const char *outputformatstr = NULL;
+	const char checkname[] = "named-checkzone";
+	const char compilename[] = "named-compilezone";
 	dns_masterformat_t inputformat = dns_masterformat_text;
 	dns_masterformat_t outputformat = dns_masterformat_text;
 	dns_masterrawheader_t header;
@@ -113,10 +115,12 @@ main(int argc, char **argv) {
 
 	isc_commandline_init(argc, argv);
 
-	if (strcasecmp(isc_commandline_progname, "named-checkzone") == 0) {
+	if (strncasecmp(isc_commandline_progname, checkname,
+			sizeof(checkname) - 1) == 0)
+	{
 		progmode = progmode_check;
-	} else if (strcasecmp(isc_commandline_progname, "named-compilezone") ==
-		   0)
+	} else if (strncasecmp(isc_commandline_progname, compilename,
+			       sizeof(compilename) - 1) == 0)
 	{
 		progmode = progmode_compile;
 	} else {
