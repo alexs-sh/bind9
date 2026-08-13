@@ -67,6 +67,14 @@ copy_rdataset(dns_rdataset_t *rdataset, isc_buffer_t *buffer) {
 	INSIST(count <= 65535);
 	isc_buffer_putuint16(buffer, (uint16_t)count);
 
+	if (ar.length < count * 2) {
+		/*
+		 * We need to add at least 2 bytes of length for each rdata in
+		 * rdataset.  Bail early if we can't do that.
+		 */
+		return ISC_R_NOSPACE;
+	}
+
 	DNS_RDATASET_FOREACH(rdataset) {
 		dns_rdata_t rdata = DNS_RDATA_INIT;
 		dns_rdataset_current(rdataset, &rdata);
@@ -81,6 +89,7 @@ copy_rdataset(dns_rdataset_t *rdataset, isc_buffer_t *buffer) {
 		 * Copy the rdata length to the buffer.
 		 */
 		isc_buffer_putuint16(buffer, (uint16_t)r.length);
+
 		/*
 		 * Copy the rdata to the buffer.
 		 */
@@ -105,6 +114,7 @@ dns_ncache_add(dns_message_t *message, dns_db_t *cache, dns_dbnode_t *node,
 	dns_rdatalist_t ncrdatalist;
 	unsigned char data[UINT16_MAX];
 	unsigned int next = 0;
+	bool seen_soa = false;
 
 	/*
 	 * Convert the authority data from 'message' into a negative cache
@@ -144,6 +154,15 @@ dns_ncache_add(dns_message_t *message, dns_db_t *cache, dns_dbnode_t *node,
 					continue;
 				}
 				type = rdataset->type;
+
+				/* SOA is singleton */
+				if (type == dns_rdatatype_soa) {
+					if (seen_soa) {
+						return DNS_R_TOOMANYRECORDS;
+					}
+					seen_soa = true;
+				}
+
 				if (type == dns_rdatatype_rrsig) {
 					type = rdataset->covers;
 				}
@@ -184,7 +203,7 @@ dns_ncache_add(dns_message_t *message, dns_db_t *cache, dns_dbnode_t *node,
 							     &buffer));
 
 					if (next >= DNS_NCACHE_RDATA) {
-						return ISC_R_NOSPACE;
+						return DNS_R_TOOMANYRECORDS;
 					}
 					dns_rdata_init(&rdata[next]);
 					isc_buffer_remainingregion(&buffer, &r);
