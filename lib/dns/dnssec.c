@@ -136,9 +136,9 @@ dns_dnssec_keyfromrdata(const dns_name_t *name, const dns_rdata_t *rdata,
 		rdata->type == dns_rdatatype_dnskey);
 
 	/*
-	 * Prevent the misplaced HMAC algorithms code points and the internal
-	 * GSSAPI code point being used for DNSSEC purposes.  This range has
-	 * yet to be assigned to any key algorithm.
+	 * Prevent the misplaced HMAC algorithms code points being used for
+	 * DNSSEC purposes.  This range has yet to be assigned to any key
+	 * algorithm.
 	 */
 	if (rdata->length >= 4 && rdata->data[3] >= DST_ALG_HMAC_FIRST &&
 	    rdata->data[3] <= DST_ALG_HMAC_LAST)
@@ -1588,9 +1588,9 @@ dns_dnssec_keylistfromrdataset(const dns_name_t *origin, dns_kasp_t *kasp,
 			keystruct.algorithm, keystruct.data, keystruct.datalen);
 
 		/*
-		 * Prevent the misplaced HMAC algorithms code points and the
-		 * internal GSSAPI code point being used for DNSSEC purposes.
-		 * This range has yet to be assigned to any key algorithm.
+		 * Prevent the misplaced HMAC algorithms code points being used
+		 * for DNSSEC purposes.  This range has yet to be assigned to
+		 * any key algorithm.
 		 */
 		if (algorithm >= DST_ALG_HMAC_FIRST &&
 		    algorithm <= DST_ALG_HMAC_LAST)
