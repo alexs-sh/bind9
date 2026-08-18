@@ -67,8 +67,9 @@
  * validate_nx:       attempt to prove a negative response.
  */
 
-#define VALIDATOR_MAGIC	   ISC_MAGIC('V', 'a', 'l', '?')
-#define VALID_VALIDATOR(v) ISC_MAGIC_VALID(v, VALIDATOR_MAGIC)
+#define VALIDATOR_MAX_DS_VALIDATION_ATTEMPTS 8
+#define VALIDATOR_MAGIC			     ISC_MAGIC('V', 'a', 'l', '?')
+#define VALID_VALIDATOR(v)		     ISC_MAGIC_VALID(v, VALIDATOR_MAGIC)
 
 enum valattr {
 	VALATTR_CANCELED = 1 << 1,	     /*%< Canceled. */
@@ -2028,12 +2029,10 @@ validate_answer_process(void *arg) {
 		    val->siginfo->algorithm, val->siginfo->signature,
 		    val->siginfo->siglen))
 	{
-		if (val->unsupported_algorithm == 0) {
-			val->unsupported_algorithm = val->siginfo->algorithm;
-			/*
-			 * XXXMPA save PRIVATEOID/PRIVATEDNS identifier here
-			 */
-		}
+		val->unsupported_algorithm = val->siginfo->algorithm;
+		/*
+		 * XXXMPA save PRIVATEOID/PRIVATEDNS identifier here
+		 */
 		goto next_key;
 	}
 
@@ -2376,13 +2375,26 @@ validate_dnskey_dsset_done(dns_validator_t *val, isc_result_t result) {
 	case ISC_R_SHUTTINGDOWN:
 		/* Abort, abort, abort! */
 		break;
+	case ISC_R_QUOTA:
+		/*
+		 * We could leave it falling in the default here, but that would
+		 * kicks off an insecurity proof if at least one key was
+		 * supported and fails to verify, which we don't want to do in
+		 * such context (because so many DS keys is just dodgy, let's
+		 * get out of here).
+		 */
+		validator_log(val, ISC_LOG_DEBUG(3),
+			      "too many invalid/unsuported DS");
+		break;
 	case ISC_R_SUCCESS:
 		marksecure(val, "validate_dnskey (DS)");
 		break;
 	case ISC_R_NOMORE:
-		if (val->unsupported_algorithm != 0 ||
-		    val->unsupported_digest != 0)
-		{
+		/*
+		 * Either all DS uses an unsupported digest or all DNSKEY uses
+		 * an unsupported algorithm (or both).
+		 */
+		if (val->unsupported == val->ds_validation_attempts) {
 			validator_log(val, ISC_LOG_DEBUG(3),
 				      "no supported algorithm/digest (DS)");
 			result = markanswer(val, "validate_dnskey (3)");
@@ -2420,16 +2432,23 @@ validate_dnskey_dsset(dns_validator_t *val) {
 	result = dns_rdata_tostruct(&dsrdata, &ds, NULL);
 	RUNTIME_CHECK(result == ISC_R_SUCCESS);
 
+	if (val->ds_validation_attempts >= VALIDATOR_MAX_DS_VALIDATION_ATTEMPTS)
+	{
+		return ISC_R_QUOTA;
+	}
+	val->ds_validation_attempts++;
+
 	if (ds.digest_type == DNS_DSDIGEST_SHA1 && val->digest_sha1 == false) {
+		val->unsupported_digest = DNS_DSDIGEST_SHA1;
+		val->unsupported++;
 		return DNS_R_BADALG;
 	}
 
 	if (!dns_resolver_ds_digest_supported(val->view->resolver, val->name,
 					      ds.digest_type))
 	{
-		if (val->unsupported_digest == 0) {
-			val->unsupported_digest = ds.digest_type;
-		}
+		val->unsupported_digest = ds.digest_type;
+		val->unsupported++;
 		return DNS_R_BADALG;
 	}
 
@@ -2459,14 +2478,11 @@ validate_dnskey_dsset(dns_validator_t *val) {
 						      val->name, ds.algorithm,
 						      data, datalen))
 		{
-			if (val->unsupported_algorithm == 0) {
-				val->unsupported_algorithm = ds.algorithm;
-			}
+			val->unsupported_algorithm = ds.algorithm;
+			val->unsupported++;
 			return DNS_R_BADALG;
 		}
 	}
-
-	val->validation_attempts++;
 
 	/*
 	 * Find the DNSKEY matching the DS...
@@ -2492,18 +2508,11 @@ validate_dnskey_dsset(dns_validator_t *val) {
 						      val->name, key.algorithm,
 						      key.data, key.datalen))
 		{
+			val->unsupported_algorithm = key.algorithm;
 			/*
-			 * Don't count the unsupported algorithm into the
-			 * validation attempts.
+			 * XXXMPA Save PRIVATEOID / PRIVATEDNS here.
 			 */
-			val->validation_attempts--;
-
-			if (val->unsupported_algorithm == 0) {
-				val->unsupported_algorithm = key.algorithm;
-				/*
-				 * XXXMPA Save PRIVATEOID / PRIVATEDNS here.
-				 */
-			}
+			val->unsupported++;
 			return DNS_R_BADALG;
 		}
 	}
@@ -2561,17 +2570,13 @@ validate_dnskey_dsset_next_done(void *arg) {
 		break;
 	case ISC_R_SUCCESS:
 	case ISC_R_NOMORE:
+	case ISC_R_QUOTA:
 		/* We are done */
 		break;
 	default:
 		/* Continue validation until we have success or no more data */
 		(void)validate_work_enqueue(val, validate_dnskey_dsset_next);
 		return;
-	}
-
-	if (val->validation_attempts != 0) {
-		val->unsupported_algorithm = 0;
-		val->unsupported_digest = 0;
 	}
 
 	validate_dnskey_dsset_done(val, result);
@@ -2671,11 +2676,7 @@ validate_dnskey(void *arg) {
 	 * Look through the DS record and find the keys that can sign the
 	 * key set and the matching signature.  For each such key, attempt
 	 * verification.
-	 */
-	val->unsupported_algorithm = 0;
-	val->unsupported_digest = 0;
-
-	/*
+	 *
 	 * If DNS_DSDIGEST_SHA256 or DNS_DSDIGEST_SHA384 is present we
 	 * are required to prefer it over DNS_DSDIGEST_SHA1.  This in
 	 * practice means that we need to ignore DNS_DSDIGEST_SHA1 if a
