@@ -135,6 +135,17 @@ dns_dnssec_keyfromrdata(const dns_name_t *name, const dns_rdata_t *rdata,
 	REQUIRE(rdata->type == dns_rdatatype_key ||
 		rdata->type == dns_rdatatype_dnskey);
 
+	/*
+	 * Prevent the misplaced HMAC algorithms code points being used for
+	 * DNSSEC purposes.  This range has yet to be assigned to any key
+	 * algorithm.
+	 */
+	if (rdata->length >= 4 && rdata->data[3] >= DST_ALG_HMAC_FIRST &&
+	    rdata->data[3] <= DST_ALG_HMAC_LAST)
+	{
+		return DST_R_UNSUPPORTEDALG;
+	}
+
 	dns_rdata_toregion(rdata, &r);
 	isc_buffer_init(&b, r.base, r.length);
 	isc_buffer_add(&b, r.length);
@@ -1575,6 +1586,17 @@ dns_dnssec_keylistfromrdataset(const dns_name_t *origin, dns_kasp_t *kasp,
 
 		algorithm = dst_algorithm_fromdata(
 			keystruct.algorithm, keystruct.data, keystruct.datalen);
+
+		/*
+		 * Prevent the misplaced HMAC algorithms code points being used
+		 * for DNSSEC purposes.  This range has yet to be assigned to
+		 * any key algorithm.
+		 */
+		if (algorithm >= DST_ALG_HMAC_FIRST &&
+		    algorithm <= DST_ALG_HMAC_LAST)
+		{
+			goto skip;
+		}
 
 		/* Skip unsupported algorithms */
 		if (!dst_algorithm_supported(algorithm)) {

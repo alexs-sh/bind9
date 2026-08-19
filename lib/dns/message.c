@@ -3140,6 +3140,8 @@ dns_message_checksig(dns_message_t *msg, dns_view_t *view) {
 			dns_rdata_tostruct(&keyrdata, &ks, NULL);
 
 			if (sig.algorithm != ks.algorithm ||
+			    (sig.algorithm >= DST_ALG_HMAC_FIRST &&
+			     sig.algorithm <= DST_ALG_HMAC_LAST) ||
 			    (ks.protocol != DNS_KEYPROTO_DNSSEC &&
 			     ks.protocol != DNS_KEYPROTO_ANY))
 			{
