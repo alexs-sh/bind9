@@ -18739,12 +18739,12 @@ zone_rekey(dns_zone_t *zone) {
 	 */
 
 	KASP_LOCK(kasp);
-
 	dns_zone_lock_keyfiles(zone);
 	result = dns_dnssec_findmatchingkeys(&zone->origin, kasp, dir,
 					     dns_zone_getkeystores(zone), now,
 					     false, mctx, &keys);
 	dns_zone_unlock_keyfiles(zone);
+	KASP_UNLOCK(kasp);
 
 	if (result != ISC_R_SUCCESS) {
 		dnssec_log(zone, ISC_LOG_DEBUG(1),
@@ -18754,13 +18754,15 @@ zone_rekey(dns_zone_t *zone) {
 
 	if (kasp != NULL && !offlineksk) {
 		/* Verify new keys. */
+		KASP_LOCK(kasp);
 		isc_result_t ret = zone_verifykeys(
 			zone, &keys, dns_kasp_purgekeys(kasp), now);
+		KASP_UNLOCK(kasp);
+
 		if (ret != ISC_R_SUCCESS) {
 			dnssec_log(zone, ISC_LOG_ERROR,
 				   "zone_rekey:zone_verifykeys failed: "
 				   "some key files are missing");
-			KASP_UNLOCK(kasp);
 			goto cleanup;
 		}
 
@@ -18787,6 +18789,7 @@ zone_rekey(dns_zone_t *zone) {
 		}
 
 		/* Run keymgr. */
+		KASP_LOCK(kasp);
 		if (result == ISC_R_SUCCESS || result == ISC_R_NOTFOUND) {
 			dns_zone_lock_keyfiles(zone);
 			result = dns_keymgr_run(&zone->origin, zone->rdclass,
@@ -18809,11 +18812,13 @@ zone_rekey(dns_zone_t *zone) {
 				goto cleanup;
 			}
 		}
+		KASP_UNLOCK(kasp);
 	} else if (offlineksk) {
 		/*
 		 * With offline-ksk enabled we don't run the keymgr.
 		 * Instead we derive the states from the timing metadata.
 		 */
+		KASP_LOCK(kasp);
 		dns_zone_lock_keyfiles(zone);
 		result = dns_keymgr_offline(&zone->origin, &keys, kasp, now,
 					    &nexttime);
@@ -18827,9 +18832,8 @@ zone_rekey(dns_zone_t *zone) {
 				   "failed: %s",
 				   isc_result_totext(result));
 		}
+		KASP_UNLOCK(kasp);
 	}
-
-	KASP_UNLOCK(kasp);
 
 	/*
 	 * Update CDS, CDNSKEY and DNSKEY record sets if the keymgr ran
