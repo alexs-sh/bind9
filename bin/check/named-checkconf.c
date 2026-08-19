@@ -31,6 +31,7 @@
 #include <isc/util.h>
 
 #include <dns/db.h>
+#include <dns/deleg.h>
 #include <dns/fixedname.h>
 #include <dns/lib.h>
 #include <dns/name.h>
@@ -108,7 +109,7 @@ get_checknames(const cfg_obj_t **maps, const cfg_obj_t **obj) {
 
 static isc_result_t
 configure_hint(const char *zfile, const char *zclass) {
-	dns_db_t *db = NULL;
+	dns_delegdb_t *delegdb = NULL;
 	dns_rdataclass_t rdclass;
 	isc_textregion_t r;
 
@@ -119,9 +120,14 @@ configure_hint(const char *zfile, const char *zclass) {
 	r.base = UNCONST(zclass);
 	r.length = strlen(zclass);
 	RETERR(dns_rdataclass_fromtext(&rdclass, &r));
-	RETERR(dns_rootns_create(isc_g_mctx, rdclass, zfile, &db));
+	if (rdclass != dns_rdataclass_in) {
+		return ISC_R_FAILURE;
+	}
 
-	dns_db_detach(&db);
+	dns_delegdb_create(&delegdb);
+	RETERR(dns_rootns_filldelegdb(isc_g_mctx, zfile, delegdb));
+	dns_delegdb_detach(&delegdb);
+
 	return ISC_R_SUCCESS;
 }
 
