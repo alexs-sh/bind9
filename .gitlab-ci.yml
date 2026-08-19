@@ -2240,7 +2240,7 @@ cherry-pick-tag:
       artifacts: false
   script:
     - >
-      "$CI_PROJECT_DIR"/bind9-qa/releng/cherry_pick_tag_head_to_base_branch.py --tag "$CI_COMMIT_TAG"
+      "$CI_PROJECT_DIR"/bind9-qa/releng/cherry_pick_tag.py --tag "$CI_COMMIT_TAG"
   rules:
     - *rule_tag_subscription
 
