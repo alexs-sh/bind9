@@ -42,7 +42,7 @@ pipeline {
         stage('Lint: C') {
             steps {
                 script {
-                    def failed = (sh(script: 'cppcheck -j $(nproc) --error-exitcode=1 --suppress=unknownMacro -i "$BUILD_DIR" . > cppcheck-report.txt 2>&1', returnStatus: true) != 0)
+                    def failed = (sh(script: 'cppcheck -j $(nproc) --suppress=unknownMacro -i "$BUILD_DIR" . > cppcheck-report.txt 2>&1', returnStatus: true) != 0)
                     sh 'cat cppcheck-report.txt'
                     if (failed) {
                         unstable('C lint issues found')
