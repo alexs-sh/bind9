@@ -28,6 +28,7 @@ pytestmark = pytest.mark.extra_artifacts(
         "signer.out.*",
         "verify.err.*",
         "verify.out.*",
+        "conf/*.conf",
         "signer/bad.db",
         "signer/example.com",
         "signer/dnssec-records.*",
