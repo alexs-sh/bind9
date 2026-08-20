@@ -382,10 +382,6 @@ query_lookup(query_ctx_t *qctx);
 static void
 fetch_callback(void *arg);
 
-static void
-recparam_update(ns_query_recparam_t *param, dns_rdatatype_t qtype,
-		const dns_name_t *qname, const dns_name_t *qdomain);
-
 static isc_result_t
 query_resume(query_ctx_t *qctx);
 
@@ -834,7 +830,6 @@ query_reset(ns_client_t *client, bool everything) {
 	client->query.isreferral = false;
 	client->query.dns64_options = 0;
 	client->query.dns64_ttl = UINT32_MAX;
-	recparam_update(&client->query.recparam, 0, NULL, NULL);
 	client->query.root_key_sentinel_keyid = 0;
 	client->query.root_key_sentinel_is_ta = false;
 	client->query.root_key_sentinel_not_ta = false;
@@ -2940,7 +2935,7 @@ rpz_rrset_find(ns_client_t *client, dns_name_t *name, dns_rdatatype_t type,
 		{
 			dns_name_copy(name, st->r_name);
 			result = ns_query_recurse(client, type, st->r_name,
-						  NULL, NULL, resuming);
+						  resuming);
 			if (result == ISC_R_SUCCESS) {
 				st->state |= DNS_RPZ_RECURSING;
 				result = DNS_R_DELEGATION;
@@ -4654,7 +4649,7 @@ redirect2(ns_client_t *client, dns_name_t *name, dns_rdataset_t *rdataset,
 		 */
 		if (!redirected) {
 			result = ns_query_recurse(client, qtype, redirectname,
-						  NULL, NULL, true);
+						  true);
 			if (result == ISC_R_SUCCESS) {
 				client->query.recursing = true;
 				client->query.is_redirect = true;
@@ -5897,47 +5892,6 @@ fetch_callback(void *arg) {
 	dns_resolver_destroyfetch(&fetch);
 }
 
-/*%
- * Check whether the recursion parameters in 'param' match the current query's
- * recursion parameters provided in 'qtype', 'qname', and 'qdomain'.
- */
-static bool
-recparam_match(const ns_query_recparam_t *param, dns_rdatatype_t qtype,
-	       const dns_name_t *qname, const dns_name_t *qdomain) {
-	REQUIRE(param != NULL);
-
-	return param->qtype == qtype && param->qname != NULL && qname != NULL &&
-	       param->qdomain != NULL && qdomain != NULL &&
-	       dns_name_equal(param->qname, qname) &&
-	       dns_name_equal(param->qdomain, qdomain);
-}
-
-/*%
- * Update 'param' with current query's recursion parameters provided in
- * 'qtype', 'qname', and 'qdomain'.
- */
-static void
-recparam_update(ns_query_recparam_t *param, dns_rdatatype_t qtype,
-		const dns_name_t *qname, const dns_name_t *qdomain) {
-	REQUIRE(param != NULL);
-
-	param->qtype = qtype;
-
-	if (qname == NULL) {
-		param->qname = NULL;
-	} else {
-		param->qname = dns_fixedname_initname(&param->fqname);
-		dns_name_copy(qname, param->qname);
-	}
-
-	if (qdomain == NULL) {
-		param->qdomain = NULL;
-	} else {
-		param->qdomain = dns_fixedname_initname(&param->fqdomain);
-		dns_name_copy(qdomain, param->qdomain);
-	}
-}
-
 static void
 recursionquota_log(ns_client_t *client, atomic_uint_fast32_t *last_log_time,
 		   const char *format, isc_quota_t *quota) {
@@ -6005,24 +5959,12 @@ release_recursionquota(ns_client_t *client) {
 
 isc_result_t
 ns_query_recurse(ns_client_t *client, dns_rdatatype_t qtype, dns_name_t *qname,
-		 dns_name_t *qdomain, dns_delegset_t *delegset, bool resuming) {
+		 bool resuming) {
 	isc_result_t result;
 	dns_rdataset_t *rdataset, *sigrdataset;
 	isc_sockaddr_t *peeraddr = NULL;
 
 	CTRACE(ISC_LOG_DEBUG(3), "ns_query_recurse");
-
-	/*
-	 * Check recursion parameters from the previous query to see if they
-	 * match.  If not, update recursion parameters and proceed.
-	 */
-	if (recparam_match(&client->query.recparam, qtype, qname, qdomain)) {
-		ns_client_log(client, NS_LOGCATEGORY_CLIENT, NS_LOGMODULE_QUERY,
-			      ISC_LOG_INFO, "recursion loop detected");
-		return ISC_R_FAILURE;
-	}
-
-	recparam_update(&client->query.recparam, qtype, qname, qdomain);
 
 	if (!resuming) {
 		inc_stats(client, ns_statscounter_recursion);
@@ -6055,9 +5997,9 @@ ns_query_recurse(ns_client_t *client, dns_rdatatype_t qtype, dns_name_t *qname,
 			    &HANDLE_RECTYPE_NORMAL(client));
 	maybe_init_fetch_counter(client);
 	result = dns_resolver_createfetch(
-		client->inner.view->resolver, qname, qtype, qdomain, delegset,
-		NULL, peeraddr, client->message->id, client->query.fetchoptions,
-		0, NULL, client->query.qc, NULL, client->manager->loop,
+		client->inner.view->resolver, qname, qtype, NULL, NULL, NULL,
+		peeraddr, client->message->id, client->query.fetchoptions, 0,
+		NULL, client->query.qc, NULL, client->manager->loop,
 		fetch_callback, client, &client->edectx, rdataset, sigrdataset,
 		&FETCH_RECTYPE_NORMAL(client));
 	if (result != ISC_R_SUCCESS) {
@@ -6396,7 +6338,6 @@ query_hookresume(void *arg) {
 
 		/* Not all hookpoints can use recursion.  Catch violations */
 		case NS_QUERY_RESPOND_ANY_FOUND: /* due to side effect */
-		case NS_QUERY_NOTFOUND_RECURSE:	 /* in recursion */
 		case NS_QUERY_ZEROTTL_RECURSE:	 /* in recursion */
 		default:			 /* catch-all just in case */
 			INSIST(false);
@@ -8090,9 +8031,9 @@ query_filter64(query_ctx_t *qctx) {
 }
 
 /*%
- * Handle the case of a name not being found in a database lookup.
+ * Handle the case of a name not being found in a local zone database lookup.
  * Called from query_gotanswer(). Passes off processing to
- * query_cache_delegation() for a root referral if appropriate.
+ * query_cache_delegation().
  */
 static isc_result_t
 query_notfound(query_ctx_t *qctx) {
@@ -8104,74 +8045,7 @@ query_notfound(query_ctx_t *qctx) {
 
 	INSIST(!qctx->is_zone);
 
-	if (qctx->db != NULL) {
-		dns_db_detach(&qctx->db);
-	}
-
-	/*
-	 * If the cache doesn't even have the root NS, try to get that from
-	 * the rootdb (root hints, refreshed by priming).
-	 */
-	if (qctx->view->rootdb != NULL) {
-		dns_clientinfomethods_t cm;
-		dns_clientinfo_t ci;
-
-		dns_clientinfomethods_init(&cm, ns_client_sourceip);
-		dns_clientinfo_init(&ci, qctx->client, NULL);
-
-		dns_db_attach(qctx->view->rootdb, &qctx->db);
-		result = dns_db_findext(
-			qctx->db, dns_rootname, NULL, dns_rdatatype_ns, 0,
-			qctx->client->inner.now, qctx->fname, &cm, &ci,
-			qctx->rdataset, qctx->sigrdataset);
-	}
-	if (result != ISC_R_SUCCESS) {
-		/*
-		 * Nonsensical root hints may require cleanup.
-		 */
-		qctx_clean(qctx);
-
-		/*
-		 * We don't have any root server hints, but
-		 * we may have working forwarders, so try to
-		 * recurse anyway.
-		 */
-		if (qctx->client->query.recursionok) {
-			INSIST(!qctx->client->query.is_redirect);
-			result = ns_query_recurse(qctx->client, qctx->qtype,
-						  qctx->client->query.qname,
-						  NULL, NULL, qctx->resuming);
-			if (result == ISC_R_SUCCESS) {
-				CALL_HOOK(NS_QUERY_NOTFOUND_RECURSE, qctx);
-				qctx->client->query.recursing = true;
-
-				if (qctx->dns64) {
-					qctx->client->query.dns64 = true;
-				}
-				if (qctx->dns64_exclude) {
-					qctx->client->query.dns64exclude = true;
-				}
-			} else if (query_usestale(qctx, result)) {
-				/*
-				 * If serve-stale is enabled, query_usestale()
-				 * already set up 'qctx' for looking up a
-				 * stale response.
-				 */
-				return query_lookup(qctx);
-			} else {
-				QUERY_ERROR(qctx, result);
-			}
-			return ns_query_done(qctx);
-		} else {
-			/* Unable to give root server referral. */
-			CCTRACE(ISC_LOG_ERROR, "unable to give root server "
-					       "referral");
-			QUERY_ERROR(qctx, result);
-			return ns_query_done(qctx);
-		}
-	}
-
-	return query_cache_delegation(qctx);
+	result = query_cache_delegation(qctx);
 
 cleanup:
 	return result;
@@ -8185,6 +8059,20 @@ static isc_result_t
 query_prepare_delegation_response(query_ctx_t *qctx) {
 	dns_rdataset_t **sigrdatasetp = NULL;
 	bool detach = false;
+
+	/*
+	 * No recursion is available, and there is no data pulled from the local
+	 * cache/local authority zones, this is a SERVFAIL.
+	 *
+	 * (Note that, in the future, we could also look into the delegdb and
+	 * return in ADDITIONAL what's in the delegation cache.)
+	 */
+	if (!qctx->client->query.recursionok &&
+	    !dns_rdataset_isassociated(qctx->rdataset))
+	{
+		QUERY_ERROR(qctx, DNS_R_SERVFAIL);
+		goto querydone;
+	}
 
 	/*
 	 * qctx->fname could be released in query_addrrset(), so save a copy of
@@ -8222,6 +8110,7 @@ query_prepare_delegation_response(query_ctx_t *qctx) {
 	 */
 	query_addds(qctx);
 
+querydone:
 	return ns_query_done(qctx);
 }
 
@@ -8379,6 +8268,41 @@ cleanup:
 	return result;
 }
 
+static bool
+use_zone_delegation(query_ctx_t *qctx) {
+	/*
+	 * Nothing found in authoritative zone.
+	 */
+	if (qctx->zfname == NULL) {
+		return false;
+	}
+
+	/*
+	 * Nothing found in the cache, `qctx->fname` remains in
+	 * its initial state.
+	 */
+	if (!dns_name_isabsolute(qctx->fname)) {
+		return true;
+	}
+
+	/*
+	 * We've already got a delegation from authoritative data, and it is
+	 *    better than what we found in the cache.
+	 */
+	if (dns_name_issubdomain(qctx->fname, qctx->zfname)) {
+		return true;
+	}
+
+	/*
+	 * The query name matches the origin name of a static-stub zone. This
+	 * needs to be considered for the case where the NS of the static-stub
+	 * zone and the cached NS are different. We still need to contact the
+	 * nameservers configured in the static-stub zone.
+	 */
+	return qctx->is_staticstub_zone &&
+	       dns_name_equal(qctx->fname, qctx->zfname);
+}
+
 /*%
  * Handle delegation responses from cache data, including root referrals.
  */
@@ -8392,26 +8316,11 @@ query_cache_delegation(query_ctx_t *qctx) {
 
 	qctx->authoritative = false;
 
-	if (qctx->zfname != NULL &&
-	    (!dns_name_issubdomain(qctx->fname, qctx->zfname) ||
-	     (qctx->is_staticstub_zone &&
-	      dns_name_equal(qctx->fname, qctx->zfname))))
-	{
-		/*
-		 * In the following cases use "authoritative"
-		 * data instead of the cache delegation:
-		 * 1. We've already got a delegation from
-		 *    authoritative data, and it is better
-		 *    than what we found in the cache.
-		 *    (See the comment above.)
-		 * 2. The query name matches the origin name
-		 *    of a static-stub zone.  This needs to be
-		 *    considered for the case where the NS of
-		 *    the static-stub zone and the cached NS
-		 *    are different.  We still need to contact
-		 *    the nameservers configured in the
-		 *    static-stub zone.
-		 */
+	/*
+	 * A delegation was previously found from a local authority zone. (See
+	 * `query_zone_delegation()` flow above, which ends up here.)
+	 */
+	if (use_zone_delegation(qctx)) {
 		ns_client_releasename(qctx->client, &qctx->fname);
 
 		/*
@@ -8451,7 +8360,6 @@ query_cache_delegation(query_ctx_t *qctx) {
 static isc_result_t
 query_delegation_recurse(query_ctx_t *qctx) {
 	isc_result_t result = ISC_R_UNSET;
-	dns_name_t *qname = qctx->client->query.qname;
 
 	CCTRACE(ISC_LOG_DEBUG(3), "query_delegation_recurse");
 
@@ -8473,48 +8381,13 @@ query_delegation_recurse(query_ctx_t *qctx) {
 
 	INSIST(!qctx->client->query.is_redirect);
 
-	if (dns_rdatatype_atparent(qctx->type)) {
-		/*
-		 * Parent is authoritative for this RDATA type (i.e. DS).
-		 */
-		result = ns_query_recurse(qctx->client, qctx->qtype, qname,
-					  NULL, NULL, qctx->resuming);
-	} else if (qctx->dns64) {
-		/*
-		 * Look up an A record so we can synthesize DNS64.
-		 */
-		result = ns_query_recurse(qctx->client, dns_rdatatype_a, qname,
-					  NULL, NULL, qctx->resuming);
-	} else {
-		/*
-		 * Any other recursion.
-		 */
-		dns_delegset_t *delegset = NULL;
-		dns_fixedname_t ffname;
-		dns_name_t *fname = dns_fixedname_initname(&ffname);
-		isc_result_t tresult;
-
-		tresult = dns_view_bestzonecut(qctx->view, qname, fname, NULL,
-					       qctx->client->inner.now, 0, true,
-					       true, &delegset);
-		if (tresult != ISC_R_SUCCESS) {
-			dns_delegset_fromnsrdataset(qctx->client->manager->mctx,
-						    qctx->rdataset, &delegset);
-			fname = qctx->fname;
-		}
-
-		if (delegset == NULL) {
-			result = ISC_R_NOTFOUND;
-		} else {
-			result = ns_query_recurse(qctx->client, qctx->qtype,
-						  qname, fname, delegset,
-						  qctx->resuming);
-		}
-
-		if (delegset != NULL) {
-			dns_delegset_detach(&delegset);
-		}
-	}
+	/*
+	 * If DNS64 is used, look up for an A record so we can synthesize
+	 * DNS64.
+	 */
+	dns_rdatatype_t qtype = qctx->dns64 ? dns_rdatatype_a : qctx->qtype;
+	result = ns_query_recurse(qctx->client, qtype,
+				  qctx->client->query.qname, qctx->resuming);
 
 	if (result == ISC_R_SUCCESS) {
 		qctx->client->query.recursing = true;
@@ -9872,8 +9745,7 @@ query_zerottl_refetch(query_ctx_t *qctx) {
 	INSIST(!qctx->client->query.is_redirect);
 
 	result = ns_query_recurse(qctx->client, qctx->qtype,
-				  qctx->client->query.qname, NULL, NULL,
-				  qctx->resuming);
+				  qctx->client->query.qname, qctx->resuming);
 	if (result == ISC_R_SUCCESS) {
 		CALL_HOOK(NS_QUERY_ZEROTTL_RECURSE, qctx);
 		qctx->client->query.recursing = true;
