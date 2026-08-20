@@ -64,41 +64,11 @@ struct isc__quic_stream {
 };
 
 struct isc__quic_stream_data {
-	/**
-	 * \brief
-	 * True if this is the last piece of data from the stream.
-	 */
 	bool finish;
-
-	/**
-	 * \brief
-	 * True if the data has been trasmitted during 0-RTT.
-	 */
 	bool zerortt;
-
-	/**
-	 * \brief
-	 * Stream ID of the given data.
-	 */
 	int64_t stream_id;
-
 	size_t length;
-
-	size_t offset;
-
-	/**
-	 * \brief
-	 * Opaque value.
-	 *
-	 * \warning
-	 * Don't touch, it will bite.
-	 */
 	ISC_LINK(isc__quic_stream_data_t) link;
-
-	/**
-	 * \brief
-	 *
-	 */
 	uint8_t bytes[] ISC_ATTR_COUNTED_BY(length);
 };
 
@@ -2287,16 +2257,28 @@ isc_quic_conn_client_create(isc_mem_t *mctx, isc_quic_router_t *router,
 		options->idle_timeout != isc_quic_timestamp_invalid &&
 		options->alpn.length <= sizeof(conn->alpn.data));
 
+	ERR_set_mark();
+
 	path = (ngtcp2_path){
 		.local = { (ngtcp2_sockaddr *)&local->type.sa, local->length },
 		.remote = { (ngtcp2_sockaddr *)&peer->type.sa, peer->length },
 	};
+
+	dcid.datalen = NGTCP2_MIN_INITIAL_DCIDLEN;
+	isc_random_buf(dcid.data, NGTCP2_MIN_INITIAL_DCIDLEN);
+	scid.datalen = 16;
+	isc_random_buf(scid.data, 16);
 
 	common_settings(&settings);
 	settings.initial_ts = isc_time_monotonic();
 
 	common_transport_params(&transport_params);
 	transport_params.max_idle_timeout = options->idle_timeout;
+
+	tls = isc_tls_create(options->tlsctx);
+	if (tls == NULL) {
+		CLEANUP(ISC_R_TLSERROR);
+	}
 
 	conn = isc_mem_get(mctx, sizeof(*conn));
 	*conn = (isc_quic_conn_t){
@@ -2321,27 +2303,7 @@ isc_quic_conn_client_create(isc_mem_t *mctx, isc_quic_router_t *router,
 			 .realloc = quic_realloc },
 	};
 
-	ERR_set_mark();
-
-	tls = isc_tls_create(options->tlsctx);
-	if (tls == NULL) {
-		CLEANUP(ISC_R_TLSERROR);
-	}
-
 	memmove(conn->alpn.data, options->alpn.base, conn->alpn.len);
-	if (SSL_set_alpn_protos(tls, conn->alpn.data, conn->alpn.len) != 0) {
-		CLEANUP(ISC_R_TLSERROR);
-	}
-
-	isc__quic_setup_tls(tls, conn);
-
-	SSL_set_tlsext_host_name(tls, sni);
-	SSL_set_connect_state(tls);
-
-	dcid.datalen = NGTCP2_MIN_INITIAL_DCIDLEN;
-	isc_random_buf(dcid.data, NGTCP2_MIN_INITIAL_DCIDLEN);
-	scid.datalen = 16;
-	isc_random_buf(scid.data, 16);
 
 	r = ngtcp2_conn_client_new(&conn->inner, &dcid, &scid, &path,
 				   NGTCP2_PROTO_VER_V2, &client_cb, &settings,
@@ -2355,6 +2317,12 @@ isc_quic_conn_client_create(isc_mem_t *mctx, isc_quic_router_t *router,
 		CLEANUP(ISC_R_FAILURE);
 	}
 
+	SSL_set_connect_state(tls);
+	SSL_set_tlsext_host_name(tls, sni);
+	CHECK(isc__quic_setup_tls(tls, conn));
+	if (SSL_set_alpn_protos(tls, conn->alpn.data, conn->alpn.len) != 0) {
+		CLEANUP(ISC_R_TLSERROR);
+	}
 	ngtcp2_conn_set_tls_native_handle(conn->inner, tls);
 	tls = NULL;
 
@@ -2396,6 +2364,7 @@ isc_quic_conn_server_create(isc_mem_t *mctx, isc_quic_router_t *router,
 	ngtcp2_path path;
 	ngtcp2_cid dcid, scid;
 	isc_tls_t *tls = NULL;
+	int r;
 
 	REQUIRE(connp != NULL && *connp == NULL);
 	REQUIRE(options != NULL && options->alpn.base != NULL &&
@@ -2451,10 +2420,15 @@ isc_quic_conn_server_create(isc_mem_t *mctx, isc_quic_router_t *router,
 
 	memmove(conn->alpn.data, options->alpn.base, conn->alpn.len);
 
-	if (ngtcp2_conn_server_new(&conn->inner, &dcid, &scid, &path,
+	r = ngtcp2_conn_server_new(&conn->inner, &dcid, &scid, &path,
 				   NGTCP2_PROTO_VER_V2, &server_cb, &settings,
-				   &transport_params, &conn->mem, conn) != 0)
-	{
+				   &transport_params, &conn->mem, conn);
+	switch (r) {
+	case 0:
+		break;
+	case NGTCP2_ERR_NOMEM:
+		CLEANUP(ISC_R_NOMEMORY);
+	default:
 		CLEANUP(ISC_R_FAILURE);
 	}
 

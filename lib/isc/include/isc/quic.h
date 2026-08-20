@@ -546,7 +546,7 @@ isc_quic_conn_handle_expiry(isc_quic_conn_t *conn);
  * Decides on the timeout action.
  *
  * This function is meant to be fired at a timeout after the duration specified
- * by #isc_quic_conn_next_expiry_time has passed.
+ * by isc_quic_conn_next_expiry_time has passed.
  *
  * \retval ISC_R_SUCCESS when the a packet should be pulled from the connection
  * \retval ISC_R_TIMEDOUT when the connection should be dropped without further
@@ -564,7 +564,7 @@ isc_quic_conn_next_expiry_time(isc_quic_conn_t *conn);
  * \par Requires:
  * \li `conn` is a valid QUIC connection state machine.
  *
- * \retval #isc_quic_timestamp_invalid if there are no timeouts to be handled
+ * \retval isc_quic_timestamp_invalid if there are no timeouts to be handled
  */
 
 isc_result_t
