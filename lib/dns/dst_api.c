@@ -2114,10 +2114,7 @@ frombuffer(const dns_name_t *name, unsigned int alg, unsigned int flags,
 		}
 	}
 
-	result = algorithm_status(alg);
-	if (result != ISC_R_SUCCESS) {
-		return result;
-	}
+	RETERR(algorithm_status(alg));
 
 	key = get_key_struct(name, alg, flags, protocol, 0, rdclass, 0, mctx);
 
